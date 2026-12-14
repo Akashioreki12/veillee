@@ -19,6 +19,7 @@ const ART = {
 };
 const KNIGHT_H = 50;   // knight sprite height in world units
 const WOLF_W = 70;     // wolf sprite width in world units
+const KNIGHT_CX = 231, WOLF_CX = 134; // sprite centres: clear of the fire ring
 
 function loadArt(file) {
   return new Promise((resolve) => {
@@ -213,8 +214,8 @@ export class Room {
     this.buildStatic();
   }
   toLocal(e) { return [(e.clientX - this.left) / this.s + OX, (e.clientY - this.top) / this.s + OY]; }
-  hitKnight(x, y) { return x > KX - 16 && x < KX + 22 && y > (this.art.knight ? GY - KNIGHT_H : 146) && y < GY + 1; }
-  hitWolf(x, y) { return x > 118 && x < 180 && y > 158 && y < GY + 1; }
+  hitKnight(x, y) { const c = this.art.knight ? KNIGHT_CX : KX; return x > c - 22 && x < c + 26 && y > (this.art.knight ? GY - KNIGHT_H : 146) && y < GY + 1; }
+  hitWolf(x, y) { return this.art.wolf ? x > WOLF_CX - 34 && x < WOLF_CX + 36 && y > 150 && y < GY + 1 : x > 118 && x < 180 && y > 158 && y < GY + 1; }
 
   onMove(e) {
     const [x, y] = this.toLocal(e);
@@ -226,7 +227,7 @@ export class Room {
       this.petAcc += sp;
       if (this.petAcc > 240 && now - this.lastPet > 1400) {
         this.petAcc = 0; this.lastPet = now; this.wolfAwakeUntil = now + 3000;
-        this.heart(166, 156); this.onPet?.();
+        this.heart(this.art.wolf ? WOLF_CX + 24 : 166, 150); this.onPet?.();
       }
     } else if (this.hitKnight(x, y) && y < 168) {
       this.petAcc += sp;
@@ -239,7 +240,7 @@ export class Room {
   onDown(e) {
     const [x, y] = this.toLocal(e);
     if (this.hitKnight(x, y)) { this.jump(0.7); this.feel("happy", 1200); this.burst(6, "spark"); this.onPoke?.(); }
-    else if (this.hitWolf(x, y)) { this.wolfAwakeUntil = performance.now() + 3000; this.earAt = performance.now(); this.heart(166, 156); this.onPoke?.(); }
+    else if (this.hitWolf(x, y)) { this.wolfAwakeUntil = performance.now() + 3000; this.earAt = performance.now(); this.heart(this.art.wolf ? WOLF_CX + 24 : 166, 150); this.onPoke?.(); }
   }
   heart(x, y) { for (let i = 0; i < 3; i++) this.parts.push({ x: x - 5 + i * 5, y, vx: (i - 1) * 7, vy: -20, life: 1.4, age: 0, kind: "heart", c: "#FF7AA2", g: -4 }); }
 
@@ -281,7 +282,7 @@ export class Room {
       if (this.pal.dark < 0.15 && Math.random() < dt * 3) this.parts.push({ x: FX + (Math.random() - 0.5) * 4, y: FY - 16, vx: 2 + Math.random() * 3, vy: -10, life: 3, age: 0, kind: "smoke", c: "#C8C8D0", g: 0 });
       const st = this.state();
       if (st === "sleep" && Math.random() < dt * 0.7) this.parts.push({ x: KX + 4, y: 150, vx: 5, vy: -8, life: 2.6, age: 0, kind: "z", c: "#CFC8FF", g: 0 });
-      if (now > this.wolfAwakeUntil && Math.random() < dt * 0.2 && this.pal.dark > 0.3) this.parts.push({ x: 168, y: 156, vx: 4, vy: -6, life: 2.6, age: 0, kind: "z", c: "#B9B9D0", g: 0 });
+      if (now > this.wolfAwakeUntil && Math.random() < dt * 0.2 && this.pal.dark > 0.3) this.parts.push({ x: this.art.wolf ? WOLF_CX + 26 : 168, y: 150, vx: 4, vy: -6, life: 2.6, age: 0, kind: "z", c: "#B9B9D0", g: 0 });
     }
     for (const p of this.parts) { p.age += dt; p.vy += p.g * dt; p.x += p.vx * dt + (p.kind === "ember" ? Math.sin(p.age * 6 + p.x) * 0.15 : 0); p.y += p.vy * dt; }
     this.parts = this.parts.filter((p) => p.age < p.life);
@@ -425,7 +426,7 @@ export class Room {
     this.line(FX - 9, FY - 1, FX + 8, FY - 5, C.log, 2); this.line(FX - 8, FY - 5, FX + 9, FY - 1, C.log2, 2);
     this.px(FX - 10, FY - 2, 2, 2, C.logEnd); this.px(FX + 9, FY - 2, 2, 2, C.logEnd);
     // flat stone for the hourglass
-    this.ellipse(266, 197, 8, 3, C.ol); this.shade(266, 196, 7, 2, [C.stoneHi, C.stone[0], C.stone[3]]);
+    this.ellipse(269, 197, 8, 3, C.ol); this.shade(269, 196, 7, 2, [C.stoneHi, C.stone[0], C.stone[3]]);
     // foreground bushes
     for (const [x, y, rr] of [[8, 214, 22], [40, 220, 16], [372, 212, 24], [344, 222, 14]]) this.ellipse(x, y, rr, Math.round(rr * 0.7), "#16261C");
   }
@@ -653,7 +654,7 @@ export class Room {
 
   // ------------------------------------------------------------ props
   drawHourglass() {
-    const hx = 262, hy = 180;
+    const hx = 265, hy = 180;
     this.px(hx - 1, hy - 1, 10, 3, C.ol); this.px(hx - 1, hy + 14, 10, 3, C.ol);
     this.px(hx, hy, 8, 2, C.log); this.px(hx, hy + 14, 8, 2, C.log);
     this.px(hx + 1, hy + 2, 1, 12, C.log2); this.px(hx + 6, hy + 2, 1, 12, C.log2);
@@ -665,7 +666,7 @@ export class Room {
   }
 
   drawSapling() {
-    const x0 = 280, base = GY;
+    const x0 = 284, base = GY;
     const sway = this.reduced ? 0 : Math.round(Math.sin(this.t * 1.1) * 0.6);
     this.px(x0 - 3, base - 1, 8, 2, "#4A3524");
     const stem = [1, 4, 8, 12, 16][this.stage] || 1;
@@ -684,11 +685,12 @@ export class Room {
 
   // ------------------------------------------------------------ wolf
   // ------------------------------------------------------------ hand-made art (if provided)
-  blit(img, cx, bottom, w, h, flip = false) {
+  blit(img, cx, bottom, w, h, flip = false, filter = "none") {
     const ctx = this.ctx, X = this.dx(cx - w / 2), Y = this.dy(bottom - h);
     const DW = Math.round(w * this.R), DH = Math.round(h * this.R);
     ctx.save();
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+    ctx.filter = filter;
     if (flip) { ctx.translate(X + DW, Y); ctx.scale(-1, 1); ctx.drawImage(img, 0, 0, DW, DH); }
     else ctx.drawImage(img, X, Y, DW, DH);
     ctx.restore();
@@ -700,7 +702,8 @@ export class Room {
     if (!img) return false;
     const breathe = this.reduced ? 0 : Math.sin(this.t * 1.5) * 0.35;
     const h = KNIGHT_H + breathe, w = (img.width / img.height) * KNIGHT_H;
-    this.blit(img, KX + 4, GY + 2 - Math.round(this.hop), w, h);
+    const day = 1 - Math.min(1, this.pal.dark / 0.56);
+    this.blit(img, KNIGHT_CX, GY + 2 - Math.round(this.hop), w, h, false, `brightness(${(1.12 + 0.3 * day).toFixed(2)}) saturate(0.92)`);
     if (st === "celebrate" && !this.reduced) for (let i = 0; i < 2; i++) if (Math.sin(this.t * 12 + i * 2) > 0.5) this.glyph("spark", KX - 10 + i * 22, GY - KNIGHT_H - 2 + i * 6, "#FFF6D8");
     return true;
   }
@@ -710,7 +713,7 @@ export class Room {
     if (!img) return false;
     const breathe = this.reduced ? 0 : (Math.sin(this.t * 1.6) + 1) * 0.25;
     const w = WOLF_W, h = (img.height / img.width) * WOLF_W + breathe;
-    this.blit(img, WX + 2, GY + 1, w, h);
+    this.blit(img, WOLF_CX, GY + 1, w, h, false, "brightness(0.9) contrast(1.05) saturate(0.9)");
     return true;
   }
 
@@ -883,7 +886,7 @@ export class Room {
   placeBubble(force) {
     const b = this.bubble;
     if (!b || (!force && !b.classList.contains("show"))) return;
-    b.style.left = this.left + (KX + 10 - OX) * this.s + "px";
+    b.style.left = this.left + ((this.art.knight ? KNIGHT_CX + 6 : KX + 10) - OX) * this.s + "px";
     b.style.top = this.top + (148 - OY + Math.round(-this.hop)) * this.s + "px";
   }
 }
