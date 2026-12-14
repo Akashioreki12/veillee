@@ -86,13 +86,14 @@ export class Room {
     this.celebrateUntil = 0; this.wolfAwakeUntil = 0; this.earAt = 0;
     this.onPoke = null; this.onPet = null; this.petAcc = 0; this.lastPet = 0;
     const r = rng(7);
-    this.stars = Array.from({ length: 70 }, () => ({ x: Math.floor(r() * W), y: Math.floor(r() * 120), p: r() * 6, b: r() < 0.15 }));
+    this.stars = Array.from({ length: 110 }, () => ({ x: r() * W, y: r() * 125, p: r() * 6, b: r() < 0.12, z: 0.5 + r() * 0.5 }));
     this.clouds = Array.from({ length: 4 }, (_, i) => ({ x: i * 110 + r() * 40, y: 18 + i * 11, w: 22 + i * 7, v: 1.2 + r() }));
     this.flies = Array.from({ length: 16 }, () => ({ x: 20 + r() * 344, y: 150 + r() * 50, p: r() * 6, s: 0.4 + r() * 0.6 }));
     this.drops = Array.from({ length: 120 }, () => ({ x: r() * W, y: r() * H, v: 160 + r() * 80 }));
-    this.buildStatic();
+    this.R = 0;
+    this.ox = 0; this.oy = 0;
     this.resize();
-    addEventListener("resize", () => this.resize());
+    addEventListener("resize", () => { clearTimeout(this._rz); this._rz = setTimeout(() => this.resize(), 120); });
     addEventListener("pointermove", (e) => this.onMove(e));
     canvas.addEventListener("pointerdown", (e) => this.onDown(e));
     this.last = 0;
@@ -135,11 +136,20 @@ export class Room {
 
   // ------------------------------------------------------------ geometry + input
   resize() {
-    const s = Math.max(1, Math.ceil(Math.max(innerWidth / VW, innerHeight / VH)));
-    this.s = s;
-    this.left = Math.round((innerWidth - VW * s) / 2);
-    this.top = innerHeight - VH * s;
-    Object.assign(this.cv.style, { width: VW * s + "px", height: VH * s + "px", left: this.left + "px", top: this.top + "px" });
+    const need = Math.max(innerWidth / VW, innerHeight / VH); // css px per world unit
+    const R = Math.min(3, Math.max(1, need / 2));
+    this.s = need;
+    const cw = Math.ceil(VW * R), ch = Math.ceil(VH * R);
+    const scale = need / R;
+    this.left = Math.round((innerWidth - cw * scale) / 2);
+    this.top = Math.round(innerHeight - ch * scale);
+    Object.assign(this.cv.style, { width: cw * scale + "px", height: ch * scale + "px", left: this.left + "px", top: this.top + "px" });
+    if (Math.abs(R - this.R) < 0.01 && this.cv.width === cw) return;
+    this.R = R;
+    this.cv.width = cw; this.cv.height = ch;
+    for (const c of [this.world, this.staticLayer, this.skyLayer]) { c.width = Math.ceil(W * R); c.height = Math.ceil(H * R); }
+    this.skyKey = "";
+    this.buildStatic();
   }
   toLocal(e) { return [(e.clientX - this.left) / this.s + OX, (e.clientY - this.top) / this.s + OY]; }
   hitKnight(x, y) { return x > KX - 14 && x < KX + 20 && y > 146 && y < GY + 1; }
@@ -218,41 +228,72 @@ export class Room {
     for (const r of this.drops) { r.y += r.v * dt; r.x -= r.v * dt * 0.2; if (r.y > H) { r.y = -6; r.x = Math.random() * (W + 40); } }
   }
 
-  // ------------------------------------------------------------ helpers (draw into this.ctx)
-  px(x, y, w, h, c) { this.ctx.fillStyle = c; this.ctx.fillRect(Math.round(x), Math.round(y), w, h); }
+  // ------------------------------------------------------------ helpers
+  // Coordinates are world units (384x216). Each layer is R times finer; (ox, oy) is the
+  // layer's offset in world units. Shapes are rasterised at full layer resolution.
+  layer(ctx, ox = 0, oy = 0) { this.ctx = ctx; this.ox = ox; this.oy = oy; }
+  dx(x) { return Math.round((x - this.ox) * this.R); }
+  dy(y) { return Math.round((y - this.oy) * this.R); }
+  px(x, y, w, h, c) {
+    const X = this.dx(x), Y = this.dy(y);
+    this.ctx.fillStyle = c;
+    this.ctx.fillRect(X, Y, Math.max(1, this.dx(x + w) - X), Math.max(1, this.dy(y + h) - Y));
+  }
   ellipse(cx, cy, rx, ry, c) {
-    for (let y = -ry; y <= ry; y++) {
-      const hw = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2)));
-      this.px(cx - hw, cy + y, hw * 2 + 1, 1, c);
+    const R = this.R, ccx = cx + 0.5, ccy = cy + 0.5, ex = rx + 0.5, ey = ry + 0.5;
+    this.ctx.fillStyle = c;
+    for (let Y = this.dy(ccy - ey); Y < this.dy(ccy + ey); Y++) {
+      const wy = (Y + 0.5) / R + this.oy - ccy, t = 1 - (wy / ey) ** 2;
+      if (t <= 0) continue;
+      const hw = ex * Math.sqrt(t), X0 = this.dx(ccx - hw);
+      this.ctx.fillRect(X0, Y, this.dx(ccx + hw) - X0, 1);
     }
   }
   shade(cx, cy, rx, ry, cols, lx = 0.6, ly = 0.75) {
-    const ctx = this.ctx;
-    for (let y = -ry; y <= ry; y++) {
-      const hw = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2)));
-      for (let x = -hw; x <= hw; x++) {
-        const l = -((x / rx) * lx + (y / ry) * ly) + (bayer(cx + x, cy + y) - 0.5) * 0.25;
-        ctx.fillStyle = l > 0.45 ? cols[0] : l > -0.3 ? cols[1] : cols[2];
-        ctx.fillRect(Math.round(cx + x), Math.round(cy + y), 1, 1);
+    const R = this.R, ctx = this.ctx, ccx = cx + 0.5, ccy = cy + 0.5, ex = rx + 0.5, ey = ry + 0.5;
+    for (let Y = this.dy(ccy - ey); Y < this.dy(ccy + ey); Y++) {
+      const wy = (Y + 0.5) / R + this.oy - ccy, t = 1 - (wy / ey) ** 2;
+      if (t <= 0) continue;
+      const hw = ex * Math.sqrt(t), X0 = this.dx(ccx - hw), X1 = this.dx(ccx + hw);
+      let run = X0, last = null;
+      for (let X = X0; X < X1; X++) {
+        const wx = (X + 0.5) / R + this.ox - ccx;
+        const l = -((wx / ex) * lx + (wy / ey) * ly) + (bayer(X, Y) - 0.5) * 0.22;
+        const c = l > 0.5 ? cols[0] : l > -0.3 ? cols[1] : cols[2];
+        if (c !== last) { if (last) { ctx.fillStyle = last; ctx.fillRect(run, Y, X - run, 1); } last = c; run = X; }
       }
+      if (last) { ctx.fillStyle = last; ctx.fillRect(run, Y, X1 - run, 1); }
     }
   }
   line(x0, y0, x1, y1, c, t = 1) {
-    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
-    for (let i = 0; i <= n; i++) this.px(x0 + ((x1 - x0) * i) / n - (t >> 1), y0 + ((y1 - y0) * i) / n - (t >> 1), t, t, c);
+    const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * this.R));
+    this.ctx.fillStyle = c;
+    const w = Math.max(1, Math.round(t * this.R));
+    for (let i = 0; i <= n; i++) {
+      const x = x0 + ((x1 - x0) * i) / n + 0.5, y = y0 + ((y1 - y0) * i) / n + 0.5;
+      this.ctx.fillRect(Math.round((x - this.ox) * this.R - w / 2), Math.round((y - this.oy) * this.R - w / 2), w, w);
+    }
   }
-  glyph(g, x, y, c) { GLYPH[g].forEach((row, j) => [...row].forEach((v, i) => v === "1" && this.px(x + i, y + j, 1, 1, c))); }
+  glyph(g, x, y, c) { GLYPH[g].forEach((row, j) => [...row].forEach((v, i) => v === "1" && this.px(x + i * 0.75, y + j * 0.75, 0.75, 0.75, c))); }
 
   // ------------------------------------------------------------ static scenery (built once)
   buildStatic() {
-    this.ctx = this.staticLayer.getContext("2d");
+    this.layer(this.staticLayer.getContext("2d"), 0, 0);
+    this.ctx.clearRect(0, 0, this.staticLayer.width, this.staticLayer.height);
     const r = rng(42);
     // far pine forest, two rows
     this.px(0, 146, W, 30, C.pine2);
     for (const [row, col, base, hMin, hMax, step] of [[0, C.pine, 150, 26, 52, 8], [1, C.pine2, 160, 18, 38, 11]]) {
       for (let x = -6 + row * 4; x < W + 10; x += step + Math.floor(r() * 5)) {
         const h = hMin + Math.floor(r() * (hMax - hMin));
-        for (let y = 0; y < h; y++) { const hw = Math.floor((y + 2) / 2.6) + (y % 6 === 5 ? 1 : 0); this.px(x - hw, base - h + y, hw * 2 + 1, 1, col); }
+        const top = base - h;
+        this.ctx.fillStyle = col;
+        for (let Y = this.dy(top); Y < this.dy(base); Y++) {
+          const y = Y / this.R - top;
+          const hw = (y + 2) / 2.6 + ((y % 6) > 4.6 ? 1.2 : 0);
+          const X0 = this.dx(x + 0.5 - hw);
+          this.ctx.fillRect(X0, Y, this.dx(x + 0.5 + hw) - X0, 1);
+        }
         this.px(x - 1, base, 3, 8, col);
       }
     }
@@ -270,18 +311,33 @@ export class Room {
     this.px(248, 138, 18, 38, C.ol); this.px(249, 136, 16, 2, C.ol); this.px(251, 134, 12, 2, C.ol);
     this.px(250, 139, 14, 37, "#17110E"); this.px(251, 137, 12, 2, "#17110E");
     // ivy on the wall
-    for (let i = 0; i < 40; i++) { const x = 150 + Math.floor(r() * 80), y = 140 + Math.floor(r() * 30); this.px(x, y, 2, 2, r() < 0.5 ? C.leaf[0] : C.leaf[2]); }
+    for (const [vx, vy, len] of [[156, 150, 24], [204, 132, 40], [226, 124, 48]]) {
+      let x = vx, y = vy;
+      for (let i = 0; i < len; i++) {
+        x += Math.sin(i * 0.5 + vx) * 0.6; y += 0.9;
+        this.px(x, y, 0.5, 0.9, "#2A4A22");
+        if (i % 3 === 0) for (const side of [-1, 1]) this.ellipse(x + side * 1.6, y + r(), 0.9, 0.7, r() < 0.5 ? C.leaf[1] : C.leaf[3]);
+      }
+    }
     // trees framing the sky
     this.tree(30, 14, -1, r); this.tree(326, 18, 1, r);
     // ground
-    for (let x = 0; x < W; x++) {
-      const gy = 172 + Math.round(Math.sin(x * 0.025) * 2);
-      this.px(x, gy, 1, H - gy, C.grass);
-      if (r() < 0.7) this.px(x, gy - 1 - Math.floor(r() * 3), 1, 2, r() < 0.5 ? C.grass3 : C.grass);
-    }
-    for (let i = 0; i < 1400; i++) {
-      const x = Math.floor(r() * W), y = 174 + Math.floor(r() * 42);
-      this.px(x, y, 1, r() < 0.3 ? 2 : 1, r() < 0.5 ? C.grass2 : r() < 0.6 ? C.grass3 : C.grass4);
+    {
+      const ctx = this.ctx, R = this.R, CW = this.staticLayer.width, CH = this.staticLayer.height;
+      for (let X = 0; X < CW; X++) {
+        const x = X / R, gy = 172 + Math.sin(x * 0.025) * 2;
+        const Y = Math.round(gy * R);
+        ctx.fillStyle = C.grass; ctx.fillRect(X, Y, 1, CH - Y);
+        if (r() < 0.55) { const bh = Math.round((1 + r() * 3) * R); ctx.fillStyle = r() < 0.5 ? C.grass3 : C.grass; ctx.fillRect(X, Y - bh + Math.round(R), 1, bh); }
+      }
+      const n = Math.round(2600 * R * R);
+      const Y0 = Math.round(174 * R);
+      for (let i = 0; i < n; i++) {
+        const X = Math.floor(r() * CW), Y = Y0 + Math.floor(r() * (CH - Y0));
+        const k = r();
+        ctx.fillStyle = k < 0.45 ? C.grass2 : k < 0.75 ? C.grass3 : C.grass4;
+        ctx.fillRect(X, Y, 1, k < 0.3 ? Math.round(R * 1.5) : 1);
+      }
     }
     // flowers
     const fc = ["#F2A33A", "#E8E2D0", "#F26B5B", "#FFD36B"];
@@ -289,11 +345,12 @@ export class Room {
       const x = Math.floor(r() * W), y = 178 + Math.floor(r() * 36);
       if (Math.abs(x - FX) < 18 && y < 206) continue;
       const c = fc[i % fc.length];
-      this.px(x, y, 1, 1, c); this.px(x - 1, y + 1, 1, 1, c); this.px(x + 1, y + 1, 1, 1, c); this.px(x, y + 2, 1, 1, "#E9B04A");
+      this.px(x, y + 1.6, 0.4, 1.4, C.grass4);
+      this.px(x - 0.6, y + 0.6, 0.6, 0.6, c); this.px(x + 0.6, y + 0.6, 0.6, 0.6, c); this.px(x, y, 0.6, 0.6, c); this.px(x, y + 1.2, 0.6, 0.6, c); this.px(x, y + 0.6, 0.6, 0.6, "#FFE9A0");
     }
     // trodden earth around the fire
     for (let y = -6; y <= 6; y++) for (let x = -24; x <= 24; x++) {
-      if ((x / 24) ** 2 + (y / 6) ** 2 < 1 && bayer(x + 99, y + 99) < 0.55) this.px(FX + x, FY + y, 1, 1, "#5E4A32");
+      if ((x / 24) ** 2 + (y / 6) ** 2 < 1 - Math.random() * 0.35) this.px(FX + x, FY + y, 1, 1, Math.random() < 0.5 ? "#5E4A32" : "#6B5438");
     }
     // stones around the fire
     for (let i = 0; i < 9; i++) {
@@ -313,22 +370,26 @@ export class Room {
   }
 
   bricks(x0, x1, topAt, bottom, r) {
+    const m = 0.45; // mortar thickness in world units
     for (let y = 0; y < bottom; y += 6) {
       const off = (y / 6) % 2 ? 6 : 0;
       for (let x = x0 - off; x < x1; x += 12) {
         const c = C.stone[Math.floor(r() * 4)];
         for (let bx = Math.max(x, x0); bx < Math.min(x + 12, x1); bx++) {
-          const top = topAt(bx);
-          for (let by = Math.max(y, top); by < Math.min(y + 6, bottom); by++) {
-            const edge = bx === x || by === y;
-            this.px(bx, by, 1, 1, edge ? C.mortar : by === top ? C.stoneHi : c);
-          }
-          const top2 = topAt(bx);
-          if (top2 < bottom) this.px(bx, top2 - 1, 1, 1, C.ol);
+          const top = Math.max(y, topAt(bx)), end = Math.min(y + 6, bottom);
+          if (top >= end) continue;
+          this.px(bx, top, 1, end - top, C.mortar);
+          const left = bx === x ? m : 0, up = top === y ? m : 0;
+          this.px(bx + left, top + up, 1 - left, end - top - up, c);
+          if (bx === x + 11 || bx === x1 - 1) this.px(bx + 0.5, top + up, 0.5, end - top - up, "#5E5E6A");
+          this.px(bx + left, end - 0.6, 1 - left, 0.6, "#62626E");
+          if (top === topAt(bx)) { this.px(bx, top, 1, 0.6, C.stoneHi); this.px(bx, top - 0.6, 1, 0.6, C.ol); }
+          else if (up) this.px(bx + left, top + up, 1 - left, 0.5, "#A8A8B2");
+          if (r() < 0.06) this.px(bx + 0.3, top + 2 + r() * 2, 0.5, 0.5, "#5A5A66");
         }
       }
     }
-    for (let y = 0; y < bottom; y++) { if (topAt(x0) <= y) this.px(x0 - 1, y, 1, 1, C.ol); if (topAt(x1 - 1) <= y) this.px(x1, y, 1, 1, C.ol); }
+    for (let y = 0; y < bottom; y++) { if (topAt(x0) <= y) this.px(x0 - 0.6, y, 0.6, 1, C.ol); if (topAt(x1 - 1) <= y) this.px(x1, y, 0.6, 1, C.ol); }
   }
 
   tree(x, w, side, r) {
@@ -347,13 +408,17 @@ export class Room {
     this.line(bx + dir * 40, 26, bx + dir * 58, 40, C.trunk2, 2);
     // canopy blobs
     const blobs = [[x, 6, 30], [x + dir * 36, 4, 24], [x + dir * 70, 10, 18], [x + dir * 56, 40, 11], [x - dir * 26, 26, 22], [x + dir * 10, 34, 16]];
+    const R = this.R, ctx = this.ctx;
+    const hash = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
     for (const [cx, cy, rr] of blobs) {
-      for (let y = -rr; y <= rr; y++) for (let xx = -rr; xx <= rr; xx++) {
+      for (let Y = this.dy(cy - rr); Y < this.dy(cy + rr); Y++) for (let X = this.dx(cx - rr); X < this.dx(cx + rr); X++) {
+        const xx = X / R - cx, y = Y / R - cy;
         const d = (xx * xx + y * y) / (rr * rr);
-        const n = bayer(cx + xx, cy + y);
-        if (d > 1 - n * 0.25) continue;
-        const l = -(xx / rr) * 0.4 * dir - (y / rr) * 0.8 + (n - 0.5) * 0.5;
-        this.px(cx + xx, cy + y, 1, 1, l > 0.5 ? C.leaf[3] : l > 0 ? C.leaf[1] : l > -0.5 ? C.leaf[0] : C.leaf[2]);
+        const clump = hash(Math.floor(X / (R * 2.2)), Math.floor(Y / (R * 2.2)));
+        if (d > 1 - clump * 0.22) continue;
+        const l = -(xx / rr) * 0.4 * dir - (y / rr) * 0.8 + (clump - 0.5) * 0.7 + (bayer(X, Y) - 0.5) * 0.2;
+        ctx.fillStyle = l > 0.5 ? C.leaf[3] : l > 0 ? C.leaf[1] : l > -0.5 ? C.leaf[0] : C.leaf[2];
+        ctx.fillRect(X, Y, 1, 1);
       }
     }
     void r;
@@ -361,30 +426,32 @@ export class Room {
 
   // ------------------------------------------------------------ per frame
   draw(now) {
-    const pal = this.pal;
-    // 1. sky
+    const pal = this.pal, R = this.R;
+    // 1. sky (rebuilt only when its colours change)
     const key = pal.top.map((v) => v | 0).join() + pal.bot.map((v) => v | 0).join();
     if (key !== this.skyKey) {
       this.skyKey = key;
-      const s = this.skyLayer.getContext("2d");
-      for (let y = 0; y < 180; y++) for (let x = 0; x < W; x++) {
-        const lv = Math.min(6, Math.floor((y / 170) * 6 + bayer(x, y)));
-        s.fillStyle = rgb(mix(pal.top, pal.bot, lv / 6)); s.fillRect(x, y, 1, 1);
+      const sc = this.skyLayer.getContext("2d");
+      const w = this.skyLayer.width, h = Math.ceil(180 * R);
+      const img = sc.createImageData(w, h), d = img.data;
+      const steps = 14, cols = Array.from({ length: steps + 1 }, (_, i) => mix(pal.top, pal.bot, i / steps));
+      for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) {
+        const c = cols[Math.min(steps, Math.floor((Y / R / 170) * steps + bayer(X, Y)))];
+        const o = (Y * w + X) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
       }
+      sc.putImageData(img, 0, 0);
     }
-    this.ctx = this.main;
     const ctx = this.main;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
-    ctx.clearRect(0, 0, VW, VH);
-    ctx.setTransform(1, 0, 0, 1, -OX, -OY);
-    ctx.drawImage(this.skyLayer, 0, 0);
+    ctx.clearRect(0, 0, this.cv.width, this.cv.height);
+    ctx.drawImage(this.skyLayer, -Math.round(OX * R), -Math.round(OY * R));
+    this.layer(ctx, OX, OY);
     this.drawSkyBits();
     // 2. world (scenery + characters), then darken it for the hour
-    this.ctx = this.wctx;
     const w = this.wctx;
+    this.layer(w, 0, 0);
     w.globalCompositeOperation = "source-over"; w.globalAlpha = 1;
-    w.clearRect(0, 0, W, H);
+    w.clearRect(0, 0, this.world.width, this.world.height);
     w.drawImage(this.staticLayer, 0, 0);
     this.drawSapling();
     this.drawHourglass();
@@ -393,12 +460,12 @@ export class Room {
     if (pal.dark > 0.01) {
       w.globalCompositeOperation = "source-atop";
       w.fillStyle = `rgba(6,9,34,${pal.dark})`;
-      w.fillRect(0, 0, W, H);
+      w.fillRect(0, 0, this.world.width, this.world.height);
       w.globalCompositeOperation = "source-over";
     }
-    ctx.drawImage(this.world, 0, 0);
+    ctx.drawImage(this.world, -Math.round(OX * R), -Math.round(OY * R));
     // 3. lights on top
-    this.ctx = ctx;
+    this.layer(ctx, OX, OY);
     this.drawFire();
     this.drawLights();
     this.drawParticles();
@@ -410,8 +477,8 @@ export class Room {
     if (pal.stars > 0.05) for (const s of this.stars) {
       const tw = this.reduced ? 1 : 0.45 + 0.55 * Math.sin(this.t * 1.4 + s.p);
       ctx.globalAlpha = pal.stars * tw;
-      this.px(s.x, s.y, 1, 1, "#FFF6D8");
-      if (s.b && tw > 0.85) { this.px(s.x - 1, s.y, 3, 1, "#FFF6D8"); this.px(s.x, s.y - 1, 1, 3, "#FFF6D8"); }
+      this.px(s.x, s.y, s.z, s.z, "#FFF6D8");
+      if (s.b && tw > 0.8) { this.px(s.x - 1, s.y + 0.25, 2.5, 0.5, "#FFF6D8"); this.px(s.x + 0.25, s.y - 1, 0.5, 2.5, "#FFF6D8"); }
     }
     ctx.globalAlpha = 1;
     const h = this.hour;
@@ -424,35 +491,37 @@ export class Room {
     } else {
       ctx.globalAlpha = 0.22; this.ellipse(bx, by, 11, 11, "#E8E6FF"); ctx.globalAlpha = 1;
       this.ellipse(bx, by, 7, 7, "#F4F1E0");
-      this.px(bx - 3, by - 2, 2, 2, "#D8D4C0"); this.px(bx + 1, by + 2, 3, 2, "#D8D4C0");
+      this.ellipse(bx - 2, by - 2, 1.5, 1.5, "#DDD8C4"); this.ellipse(bx + 2, by + 2, 2, 1.5, "#DDD8C4"); this.ellipse(bx + 3, by - 3, 0.8, 0.8, "#DDD8C4");
     }
     ctx.globalAlpha = pal.cloud * 0.85;
     const col = rgb(mix([255, 255, 255], pal.bot, 0.3));
     for (const c of this.clouds) {
       const cx = Math.round(c.x), cy = c.y;
-      this.px(cx, cy + 3, c.w, 4, col); this.px(cx + 4, cy, c.w - 10, 4, col); this.px(cx + c.w / 2 - 2, cy - 2, 8, 3, col);
+      this.ellipse(cx + c.w * 0.3, cy + 3, c.w * 0.3, 3, col); this.ellipse(cx + c.w * 0.6, cy + 2, c.w * 0.28, 4, col); this.ellipse(cx + c.w * 0.45, cy, c.w * 0.18, 4, col); this.px(cx + 2, cy + 3, c.w - 4, 3.5, col);
     }
     ctx.globalAlpha = 1;
   }
 
   drawFire() {
     if (this.pal.fire <= 0.02) return;
-    const ctx = this.ctx, f = this.pal.fire;
-    // embers bed
-    this.px(FX - 7, FY - 3, 15, 2, "#C2410C"); this.px(FX - 5, FY - 4, 11, 1, "#F97316");
+    const ctx = this.ctx, f = this.pal.fire, R = this.R;
+    this.ellipse(FX, FY - 2.5, 8, 1.5, "#C2410C"); this.ellipse(FX, FY - 3, 6, 1, "#F97316");
     const H0 = 18 * (0.55 + 0.45 * f);
     const t = this.reduced ? 0 : this.t;
-    for (let x = -7; x <= 7; x++) {
+    const base = this.dy(FY - 3);
+    for (let X = this.dx(FX - 7.5); X < this.dx(FX + 8.5); X++) {
+      const x = (X + 0.5) / R + this.ox - (FX + 0.5);
       const n = Math.sin(t * 9 + x * 1.7) * 0.5 + Math.sin(t * 13.3 + x * 0.9) * 0.5;
-      const h = Math.max(1, Math.round(H0 * (1 - (x / 8) ** 2) * (0.72 + 0.28 * n)));
-      for (let y = 0; y < h; y++) {
-        const d = Math.max(Math.abs(x) / 8, y / h);
-        const c = d < 0.32 ? "#FFF6C8" : d < 0.58 ? "#FFC83A" : d < 0.82 ? "#FF8A1E" : "#E2481A";
-        this.px(FX + x, FY - 4 - y, 1, 1, c);
+      const tongue = Math.max(0, Math.sin(x * 2.1 + t * 6)) * 0.25;
+      const hh = Math.max(0.5, H0 * (1 - (x / 8) ** 2) * (0.7 + 0.25 * n + tongue)) * R;
+      let run = 0, last = null;
+      const k1 = Math.round(hh);
+      for (let k = 0; k <= k1; k++) {
+        const d = k === k1 ? 2 : Math.max(Math.abs(x) / 8, k / hh);
+        const c = d < 0.3 ? "#FFF8D6" : d < 0.55 ? "#FFD04A" : d < 0.8 ? "#FF8F22" : d <= 1 ? "#E2481A" : null;
+        if (c !== last) { if (last) { ctx.fillStyle = last; ctx.fillRect(X, base - k, 1, k - run); } last = c; run = k; }
       }
-      if (!this.reduced && n > 0.75 && Math.abs(x) < 4) this.px(FX + x, FY - 6 - h - 2, 1, 1, "#FFB454");
     }
-    void ctx;
   }
 
   drawLights() {
@@ -461,11 +530,13 @@ export class Room {
     ctx.globalCompositeOperation = "lighter";
     const fl = this.reduced ? 1 : 0.9 + Math.sin(this.t * 11) * 0.05 + Math.sin(this.t * 4.3) * 0.05;
     const f = pal.fire * (0.35 + pal.dark * 1.15);
+    ctx.setTransform(this.R, 0, 0, this.R, -OX * this.R, -OY * this.R);
     let g = ctx.createRadialGradient(FX, FY - 10, 2, FX, FY - 6, 120);
     g.addColorStop(0, `rgba(255,170,70,${0.55 * f * fl})`);
     g.addColorStop(0.35, `rgba(255,120,40,${0.2 * f * fl})`);
     g.addColorStop(1, "rgba(255,100,40,0)");
     ctx.fillStyle = g; ctx.fillRect(0, 60, W, H - 60);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     // tower window
     if (pal.dark > 0.2) {
       const a = Math.min(1, (pal.dark - 0.2) * 3);
@@ -476,9 +547,11 @@ export class Room {
       this.px(261, 50, 2, 6, "#FFD08A");
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = "lighter";
+      ctx.setTransform(this.R, 0, 0, this.R, -OX * this.R, -OY * this.R);
       g = ctx.createRadialGradient(265, 58, 2, 265, 58, 30);
       g.addColorStop(0, `rgba(255,160,70,${0.35 * a})`); g.addColorStop(1, "rgba(255,160,70,0)");
       ctx.fillStyle = g; ctx.fillRect(230, 25, 70, 70);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
     }
     // fireflies
     if (pal.fly > 0.05 && !this.reduced) {
@@ -486,9 +559,10 @@ export class Room {
         const x = fz.x + Math.sin(this.t * fz.s + fz.p) * 14, y = fz.y + Math.sin(this.t * fz.s * 1.7 + fz.p * 2) * 6;
         const on = Math.max(0, Math.sin(this.t * 1.3 + fz.p * 3));
         ctx.globalAlpha = on * pal.fly;
-        this.px(x, y, 1, 1, "#E8FF9A");
-        ctx.globalAlpha = on * pal.fly * 0.35;
-        this.px(x - 1, y, 3, 1, "#B8F060"); this.px(x, y - 1, 1, 3, "#B8F060");
+        ctx.globalAlpha = on * pal.fly * 0.3;
+        this.ellipse(x - 0.5, y - 0.5, 1.6, 1.6, "#B8F060");
+        ctx.globalAlpha = on * pal.fly;
+        this.px(x, y, 0.7, 0.7, "#F2FFC0");
       }
       ctx.globalAlpha = 1;
     }
@@ -498,7 +572,7 @@ export class Room {
   drawRain() {
     const ctx = this.ctx;
     ctx.globalAlpha = 0.4;
-    for (const r of this.drops) this.line(r.x, r.y, r.x - 1, r.y + 4, "#AFC6F0", 1);
+    for (const r of this.drops) this.line(r.x, r.y, r.x - 1, r.y + 4, "#AFC6F0", 0.4);
     ctx.globalAlpha = 0.12; this.px(0, 0, W, H, "#3A4A7A");
     ctx.globalAlpha = 1;
   }
@@ -507,7 +581,7 @@ export class Room {
     const ctx = this.ctx;
     for (const p of this.parts) {
       const a = Math.max(0, 1 - p.age / p.life);
-      if (p.kind === "ember") { ctx.globalAlpha = a; this.px(p.x, p.y, 1, 1, Math.random() < 0.15 ? "#FFF1A8" : p.c); continue; }
+      if (p.kind === "ember") { ctx.globalAlpha = a; this.px(p.x, p.y, 0.6, 0.6, Math.random() < 0.15 ? "#FFF1A8" : p.c); continue; }
       if (p.kind === "smoke") { ctx.globalAlpha = a * 0.25; this.px(p.x, p.y, 2 + Math.floor(p.age), 2, p.c); continue; }
       ctx.globalAlpha = a;
       if (GLYPH[p.kind]) this.glyph(p.kind, p.x, p.y, p.c);
