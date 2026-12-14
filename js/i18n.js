@@ -47,7 +47,7 @@ const STRINGS = {
     say_bloom: ["Objectif du jour atteint. La plante a fleuri !"],
     blockedTitle: "{name} garde le château",
     blockedSub: "{site} est en pause pendant ton focus. Encore {t}.",
-    back: "Retour au travail", allow5: "Juste 5 minutes",
+    back: "Retour au travail", allowMore: "Encore un peu :", allowFor: "+{m} min", allowedUntil: "Accès prolongé jusqu'à {h}.",
     notifFocus: "Focus terminé", notifFocusBody: "+{m} min. Prends une pause.", notifBreak: "Pause terminée", notifBreakBody: "Prêt pour un nouveau focus ?",
   },
   en: {
@@ -98,7 +98,7 @@ const STRINGS = {
     say_bloom: ["Daily goal reached. The plant bloomed!"],
     blockedTitle: "{name} is guarding the castle",
     blockedSub: "{site} is paused during your focus. {t} to go.",
-    back: "Back to work", allow5: "Just 5 minutes",
+    back: "Back to work", allowMore: "A bit more:", allowFor: "+{m} min", allowedUntil: "Access extended until {h}.",
     notifFocus: "Focus done", notifFocusBody: "+{m} min. Take a break.", notifBreak: "Break over", notifBreakBody: "Ready for another focus?",
   },
 };

@@ -1,4 +1,8 @@
 {
-  "appName": { "message": "Clairière : focus, planning, respiration" },
-  "appDesc": { "message": "Un nouvel onglet apaisant avec Pip, une mascotte vivante qui grandit quand tu te concentres. Minuteur, to-do du jour, planning et bloqueur de sites. 100 % local." }
+  "appName": {
+    "message": "Veillée : minuteur focus et limites de sites"
+  },
+  "appDesc": {
+    "message": "Un nouvel onglet pixel au coin du feu : minuteur focus, to-do, planning, bloqueur et limites de temps par site. 100 % local."
+  }
 }

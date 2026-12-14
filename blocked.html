@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Clairière</title>
+  <title>Veillée</title>
   <link rel="icon" href="icons/icon32.png">
   <link rel="stylesheet" href="css/app.css">
   <style>
@@ -13,6 +13,7 @@
     .wall p { margin: 0; color: var(--ink-2); font-size: 15px; line-height: 1.5; }
     .wall .btns { display: flex; gap: 10px; margin-top: 22px; flex-wrap: wrap; justify-content: center; }
     .wall .primary { min-width: 0; }
+    .wall .more { display: flex; gap: 8px; align-items: center; margin-top: 16px; color: var(--ink-2); font-size: 13px; flex-wrap: wrap; justify-content: center; }
   </style>
 </head>
 <body>
@@ -23,8 +24,8 @@
     <p id="sub"></p>
     <div class="btns">
       <button class="primary" id="back"></button>
-      <button class="ghost" id="allow"></button>
     </div>
+    <div class="more"><span id="moreLbl"></span><button class="ghost" data-m="5"></button><button class="ghost" data-m="15"></button><button class="ghost" data-m="30"></button></div>
   </main>
   <script type="module" src="js/blocked.js"></script>
 </body>

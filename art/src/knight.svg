@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320" width="800" height="640">
+  <!-- Original illustration for Veillée: a knight resting by a campfire (fire on the left). -->
+  <defs>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#E9E2D6"/>
+      <stop offset="0.45" stop-color="#B5B4B8"/>
+      <stop offset="1" stop-color="#6F7180"/>
+    </linearGradient>
+    <linearGradient id="steelV" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#DCD6CC"/>
+      <stop offset="1" stop-color="#83848F"/>
+    </linearGradient>
+    <linearGradient id="cape" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3B4BA8"/>
+      <stop offset="1" stop-color="#1E2560"/>
+    </linearGradient>
+    <linearGradient id="tabard" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#B83A3A"/>
+      <stop offset="1" stop-color="#6E1F2A"/>
+    </linearGradient>
+    <linearGradient id="plume" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#E5533D"/>
+      <stop offset="1" stop-color="#9A2630"/>
+    </linearGradient>
+    <linearGradient id="leather" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8A5A3A"/>
+      <stop offset="1" stop-color="#4A2E22"/>
+    </linearGradient>
+  </defs>
+
+  <g stroke="#221A18" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <!-- plume flowing back -->
+    <path fill="url(#plume)" d="M214,58 C226,36 252,30 276,40 C292,46 306,44 318,36 C314,56 294,66 272,62 C256,60 244,62 232,72 Z"/>
+    <!-- cape behind the body, pooling on the ground -->
+    <path fill="url(#cape)" d="M226,112 C268,110 292,140 298,186 C304,232 322,266 350,292 C318,300 268,300 236,296 L232,200 Z"/>
+    <!-- far leg (behind) -->
+    <path fill="#7E808C" d="M238,246 L196,214 C186,208 172,212 168,224 L150,282 L176,286 L190,244 L226,270 Z"/>
+    <path fill="#5D5F6C" d="M146,280 C134,282 120,286 118,292 L178,292 L178,282 Z"/>
+    <!-- seat / hips in leather -->
+    <path fill="url(#leather)" d="M214,222 C236,214 262,220 270,238 C276,258 270,286 256,292 L214,292 C204,272 204,240 214,222 Z"/>
+    <!-- torso / breastplate, leaning forward a little -->
+    <path fill="url(#steel)" d="M196,128 C204,112 246,106 262,122 C272,150 272,190 264,226 C246,236 220,236 204,226 C196,196 190,156 196,128 Z"/>
+    <!-- tabard over the belly -->
+    <path fill="url(#tabard)" d="M204,170 C222,176 246,176 266,168 L264,226 C246,238 222,238 204,228 Z"/>
+    <!-- near thigh, knee raised toward the fire -->
+    <path fill="url(#steelV)" d="M258,236 C250,220 228,212 206,206 L168,196 C152,194 142,206 146,220 C150,232 162,236 176,236 L216,252 C236,262 256,256 258,236 Z"/>
+    <!-- knee cop -->
+    <ellipse cx="160" cy="214" rx="17" ry="15" fill="url(#steel)"/>
+    <!-- near shin down to the foot -->
+    <path fill="url(#steelV)" d="M150,224 L136,276 L162,280 L174,228 Z"/>
+    <!-- sabaton (foot) pointing to the fire -->
+    <path fill="#8F909B" d="M134,272 C120,274 104,280 100,290 L164,292 L164,276 Z"/>
+    <!-- far arm resting on the knee -->
+    <path fill="#8F909B" d="M214,140 L178,180 C172,188 176,198 186,198 L224,170 Z"/>
+    <!-- near shoulder pauldron -->
+    <path fill="url(#steel)" d="M200,124 C214,112 246,114 252,134 C256,150 240,162 222,160 C206,158 194,142 200,124 Z"/>
+    <!-- near upper arm down to the knee -->
+    <path fill="url(#steelV)" d="M214,150 L180,190 L196,204 L232,166 Z"/>
+    <!-- forearm reaching toward the fire -->
+    <path fill="url(#steel)" d="M186,190 L138,196 C130,198 130,212 138,214 L190,210 Z"/>
+    <!-- gauntlet, open hand warming -->
+    <path fill="#C7C2B9" d="M140,194 C128,190 114,192 106,198 C104,204 108,208 114,208 L104,212 C102,218 108,220 116,218 L140,214 Z"/>
+    <!-- gorget (neck) -->
+    <path fill="#7E808C" d="M200,108 C214,100 236,100 248,110 L246,124 C232,118 214,118 202,124 Z"/>
+    <!-- great helm, facing left -->
+    <path fill="url(#steel)" d="M182,68 C184,48 204,38 224,40 C244,42 256,56 256,76 L254,108 C238,118 206,118 186,110 C180,96 180,82 182,68 Z"/>
+  </g>
+
+  <!-- details without outline -->
+  <g stroke="none">
+    <!-- helm: crest ridge, visor slits, breaths -->
+    <path d="M208,42 C204,62 204,90 206,114" stroke="#8F909B" stroke-width="3" fill="none"/>
+    <rect x="182" y="74" width="40" height="5" rx="2" fill="#221A18"/>
+    <rect x="182" y="84" width="34" height="4" rx="2" fill="#221A18"/>
+    <g fill="#221A18"><circle cx="194" cy="98" r="2"/><circle cx="202" cy="98" r="2"/><circle cx="194" cy="105" r="2"/><circle cx="202" cy="105" r="2"/></g>
+    <path d="M188,60 C196,50 210,46 222,46" stroke="#FFF4E0" stroke-width="3" fill="none" opacity="0.8"/>
+    <!-- breastplate ridge and highlight -->
+    <path d="M206,132 C212,128 222,126 230,128" stroke="#FFF4E0" stroke-width="3" fill="none" opacity="0.7"/>
+    <!-- tabard emblem: a small golden flame -->
+    <path fill="#F2C14E" stroke="#221A18" stroke-width="2" d="M234,184 C226,194 226,206 234,212 C242,206 244,196 238,190 C238,196 236,198 234,196 C236,192 236,188 234,184 Z"/>
+    <!-- belt -->
+    <path d="M204,170 C222,176 246,176 266,168" stroke="#3A2620" stroke-width="5" fill="none"/>
+    <rect x="226" y="168" width="10" height="8" fill="#F2C14E" stroke="#221A18" stroke-width="1.5"/>
+    <!-- pauldron plates -->
+    <path d="M204,136 C214,128 236,128 248,140" stroke="#6F7180" stroke-width="2.5" fill="none"/>
+    <path d="M206,146 C216,140 234,140 244,150" stroke="#6F7180" stroke-width="2.5" fill="none"/>
+    <!-- thigh and shin plate lines -->
+    <path d="M178,206 C196,210 216,218 236,230" stroke="#6F7180" stroke-width="2.5" fill="none"/>
+    <path d="M144,246 L166,250 M140,262 L162,266" stroke="#6F7180" stroke-width="2.5"/>
+    <path d="M150,206 C156,202 166,202 170,208" stroke="#FFF4E0" stroke-width="2.5" fill="none" opacity="0.8"/>
+    <!-- gauntlet fingers -->
+    <path d="M112,198 L126,200 M112,210 L126,208" stroke="#6F7180" stroke-width="2"/>
+    <!-- cape folds -->
+    <path d="M276,150 C282,200 296,250 318,290" stroke="#151A44" stroke-width="3" fill="none"/>
+    <path d="M258,236 C262,262 268,280 280,294" stroke="#151A44" stroke-width="3" fill="none"/>
+    <path d="M232,116 C254,114 272,124 284,140" stroke="#6E80E0" stroke-width="3" fill="none" opacity="0.6"/>
+    <!-- warm firelight on the left edges -->
+    <path d="M184,70 C182,82 182,96 186,108" stroke="#FFB15C" stroke-width="3" fill="none" opacity="0.7"/>
+    <path d="M144,214 C142,206 146,200 152,198" stroke="#FFB15C" stroke-width="3" fill="none" opacity="0.7"/>
+    <path d="M102,290 C106,282 116,278 126,276" stroke="#FFB15C" stroke-width="3" fill="none" opacity="0.6"/>
+  </g>
+</svg>

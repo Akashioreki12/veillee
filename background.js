@@ -2,7 +2,7 @@ import { load, save, dateKey } from "./js/store.js";
 import * as E from "./js/engine.js";
 import { tFor } from "./js/i18n.js";
 
-const ALLOW_MIN = 5;
+const ALLOW_CHOICES = [5, 15, 30];
 const BLOCK_PAGE = chrome.runtime.getURL("blocked.html");
 
 // ---------------------------------------------------------------- timer
@@ -187,7 +187,9 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     if (msg.type === "allow" && typeof msg.domain === "string") {
       const st = await load();
       const known = st.settings.blockList.includes(msg.domain) || (st.settings.limits || []).some((l) => l.domain === msg.domain);
-      if (known) await save({ allow: { ...st.allow, [msg.domain]: Date.now() + ALLOW_MIN * 60000 } });
+      const min = ALLOW_CHOICES.includes(msg.minutes) ? msg.minutes : 5;
+      const from = Math.max(Date.now(), st.allow[msg.domain] || 0);
+      if (known) await save({ allow: { ...st.allow, [msg.domain]: from + min * 60000 } });
     }
     if (msg.type === "resisted") {
       const st = await load();

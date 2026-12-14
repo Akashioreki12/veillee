@@ -19,7 +19,9 @@ const safeTarget = /^https?:\/\//.test(target) ? target : "";
   room.setStage(E.sproutStage(st.stats.days[dateKey()]?.focusMin || 0, st.settings.dailyGoalMin));
   room.setRain(st.settings.ambient === "rain");
   $("#back").textContent = t("back");
-  $("#allow").textContent = t("allow5");
+  $("#moreLbl").textContent = t("allowMore");
+  const more = [...document.querySelectorAll(".more button")];
+  for (const b of more) b.textContent = t("allowFor", { m: b.dataset.m });
 
   let firstReason = null;
   const render = () => {
@@ -39,7 +41,7 @@ const safeTarget = /^https?:\/\//.test(target) ? target : "";
       $("#title").textContent = t("blockedTitle", { name: st.mascot.name });
       $("#sub").textContent = t("blockedSub", { site: why.domain, t: `${m}:${String(s).padStart(2, "0")}` });
     }
-    $("#allow").dataset.domain = why.domain;
+    for (const b of more) b.dataset.domain = why.domain;
   };
   render();
   setInterval(render, 1000);
@@ -53,7 +55,8 @@ const safeTarget = /^https?:\/\//.test(target) ? target : "";
     if (history.length > 1) history.back();
     else location.replace(chrome.runtime.getURL("newtab.html"));
   });
-  $("#allow").addEventListener("click", async () => {
-    await chrome.runtime.sendMessage({ type: "allow", domain: $("#allow").dataset.domain });
+  for (const b of more) b.addEventListener("click", async () => {
+    for (const x of more) x.disabled = true;
+    await chrome.runtime.sendMessage({ type: "allow", domain: b.dataset.domain, minutes: Number(b.dataset.m) });
   });
 })();

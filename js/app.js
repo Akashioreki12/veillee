@@ -145,7 +145,7 @@ function tick() {
   const rem = E.remaining(tm);
   const txt = fmt(rem);
   if (txt !== tick.last) { tick.last = txt; $("#time").innerHTML = pixelSvg(txt); $("#time").setAttribute("aria-label", txt); }
-  document.title = tm.status === "running" ? `${txt} · ${t(tm.mode)}` : "Clairière";
+  document.title = tm.status === "running" ? `${txt} · ${t(tm.mode)}` : "Veillée";
   const pct = tm.durationMs ? 1 - rem / tm.durationMs : 0;
   updateXp(tm.status === "idle" ? 0 : pct, tm.mode);
   scene?.setProgress(tm.status === "idle" ? 0 : pct, tm.status === "running");
@@ -666,7 +666,7 @@ function blockerView() {
     });
     limits.append(h("div", { class: "limit" },
       h("b", {}, l.domain),
-      h("div", { class: "meter" }, h("div", { class: "track" }, h("i", { class: pct >= 1 ? "over" : "", style: `width:${pct * 100}%` })), h("small", {}, t("usedOf", { u: used, m: l.minutes }))),
+      h("div", { class: "meter" }, h("div", { class: "track" }, h("i", { class: pct >= 1 ? "over" : "", style: `width:${pct * 100}%` })), h("small", {}, t("usedOf", { u: used, m: l.minutes }) + ((st.allow?.[l.domain] || 0) > Date.now() ? " · " + t("allowedUntil", { h: new Date(st.allow[l.domain]).toTimeString().slice(0, 5) }) : ""))),
       h("label", {}, minInput, "min"),
       h("button", { "aria-label": t("remove"), title: t("remove"), onclick: () => commit({ settings: { ...st.settings, limits: st.settings.limits.filter((x) => x.domain !== l.domain) } }) }, "×")));
   }
@@ -775,9 +775,9 @@ function settingsView() {
 }
 
 function exportData() {
-  const data = { app: "clairiere", version: 1, exportedAt: new Date().toISOString(), settings: st.settings, todos: st.todos, plans: st.plans, stats: st.stats, mascot: st.mascot };
+  const data = { app: "veillee", version: 1, exportedAt: new Date().toISOString(), settings: st.settings, todos: st.todos, plans: st.plans, stats: st.stats, mascot: st.mascot };
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-  const a = h("a", { href: url, download: `clairiere-${dateKey()}.json` });
+  const a = h("a", { href: url, download: `veillee-${dateKey()}.json` });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
@@ -788,7 +788,7 @@ async function importData(e) {
   if (!file) return;
   try {
     const data = JSON.parse(await file.text());
-    if (data.app !== "clairiere") throw new Error("bad file");
+    if (data.app !== "veillee" && data.app !== "clairiere") throw new Error("bad file");
     const patch = {};
     for (const k of ["settings", "todos", "plans", "stats", "mascot"]) if (data[k] && typeof data[k] === "object") patch[k] = data[k];
     patch.settings = { ...defaults().settings, ...patch.settings };

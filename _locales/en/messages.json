@@ -1,4 +1,8 @@
 {
-  "appName": { "message": "Clairière: focus, plan, breathe" },
-  "appDesc": { "message": "A calm new tab with Pip, a living mascot that grows as you focus. Timer, daily to-do, day planner and a site blocker. 100% local." }
+  "appName": {
+    "message": "Veillée: Focus Timer & Site Limits"
+  },
+  "appDesc": {
+    "message": "A cozy pixel campfire new tab: focus timer, daily to-do, planner, site blocker and daily time limits. 100% local."
+  }
 }
