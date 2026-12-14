@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clairière</title>
+  <link rel="icon" href="icons/icon32.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <canvas id="scene" aria-hidden="true"></canvas>
+
+  <header class="top">
+    <div class="greet">
+      <h1 id="greet"></h1>
+      <p id="date"></p>
+    </div>
+    <div class="clock" id="clock"></div>
+  </header>
+
+  <main class="stage">
+    <aside class="card side todo" id="todoCard">
+      <div class="card-head">
+        <h2 data-i18n="today"></h2>
+        <span class="pill" id="todoCount"></span>
+      </div>
+      <form id="todoForm" class="todo-add" autocomplete="off">
+        <span class="plus" aria-hidden="true">+</span>
+        <input id="todoInput" maxlength="140" data-i18n-ph="todoPlaceholder">
+      </form>
+      <button class="carry" id="carryBtn" hidden></button>
+      <ul class="todo-list" id="todoList"></ul>
+      <p class="empty" id="todoEmpty" data-i18n="emptyTodo"></p>
+    </aside>
+
+    <section class="center">
+      <div class="pip-wrap">
+        <div class="bubble" id="bubble"></div>
+        <svg class="gauge" id="gauge" viewBox="-200 -200 400 400" aria-hidden="true"></svg>
+        <div class="pip" id="pip"></div>
+      </div>
+
+      <div class="modes" role="tablist" id="modes">
+        <button role="tab" data-mode="focus" data-i18n="focus"></button>
+        <button role="tab" data-mode="short" data-i18n="short"></button>
+        <button role="tab" data-mode="long" data-i18n="long"></button>
+      </div>
+
+      <div class="time" id="time" aria-live="off">25:00</div>
+      <div class="cycle" id="cycle" aria-hidden="true"></div>
+
+      <div class="task-row">
+        <input id="task" maxlength="80" data-i18n-ph="taskPlaceholder" autocomplete="off">
+      </div>
+      <div class="chips" id="chips"></div>
+
+      <div class="controls">
+        <button class="icon-btn" id="stopBtn" data-i18n-title="stop" aria-label="stop">
+          <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="primary" id="startBtn"></button>
+        <button class="icon-btn" id="skipBtn" data-i18n-title="skip" aria-label="skip">
+          <svg viewBox="0 0 24 24"><path d="M6 5l9 7-9 7zM18 5v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+
+      <article class="card quote" id="quote">
+        <div class="quote-head">
+          <span class="qtag" id="qtag"></span>
+          <div class="quote-nav">
+            <button class="mini" id="qListen" data-i18n-title="listen" aria-label="listen">
+              <svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="mini" id="qPrev" aria-label="previous"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+            <button class="mini" id="qNext" aria-label="next"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+          </div>
+        </div>
+        <blockquote id="qtext"></blockquote>
+        <footer><span id="qsource"></span><span class="qhint" id="qhint"></span></footer>
+        <div class="qbar"><i id="qbar"></i></div>
+      </article>
+    </section>
+
+    <aside class="card side planner" id="plannerCard">
+      <div class="card-head">
+        <h2 data-i18n="planner"></h2>
+        <div class="seg" id="planDay">
+          <button data-day="0" data-i18n="todayShort"></button>
+          <button data-day="1" data-i18n="tomorrow"></button>
+        </div>
+      </div>
+      <div class="timeline" id="timeline"></div>
+      <form class="block-editor" id="blockEditor" hidden>
+        <input id="beTitle" maxlength="60" required>
+        <div class="be-row">
+          <input type="time" id="beStart" step="900" required>
+          <span>→</span>
+          <input type="time" id="beEnd" step="900" required>
+        </div>
+        <div class="swatches" id="beColors"></div>
+        <div class="be-actions">
+          <button type="button" class="ghost danger" id="beDelete" data-i18n="del"></button>
+          <button type="button" class="ghost" id="beFocus" data-i18n="focusBlock"></button>
+          <button type="submit" class="solid" data-i18n="save"></button>
+        </div>
+      </form>
+    </aside>
+  </main>
+
+  <nav class="dock" id="dock">
+    <button data-open="todo" class="dock-narrow"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="today"></span></button>
+    <button data-open="planner" class="dock-narrow"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 10h16M9 3v4M15 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span data-i18n="planner"></span></button>
+    <button data-open="progress"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span data-i18n="progress"></span></button>
+    <button data-open="blocker"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="blocker"></span></button>
+    <button data-open="sound" id="soundBtn"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="16.5" cy="16" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span data-i18n="sound"></span></button>
+    <button data-open="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span data-i18n="settings"></span></button>
+  </nav>
+
+  <div class="popover" id="soundPop" hidden></div>
+
+  <div class="sheet-bg" id="sheetBg" hidden>
+    <section class="sheet card" id="sheet" role="dialog" aria-modal="true">
+      <button class="sheet-close" id="sheetClose" aria-label="close">×</button>
+      <div id="sheetBody"></div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <input type="file" id="importFile" accept="application/json" hidden>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
