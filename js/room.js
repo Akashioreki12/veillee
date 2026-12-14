@@ -17,7 +17,7 @@ const ART = {
   knightSleep: "knight-sleep.png", knightCheer: "knight-cheer.png",
   wolf: "wolf.png", wolfAwake: "wolf-awake.png",
 };
-const KNIGHT_H = 58;   // knight sprite height in world units
+const KNIGHT_H = 50;   // knight sprite height in world units
 const WOLF_W = 70;     // wolf sprite width in world units
 
 function loadArt(file) {
@@ -425,7 +425,7 @@ export class Room {
     this.line(FX - 9, FY - 1, FX + 8, FY - 5, C.log, 2); this.line(FX - 8, FY - 5, FX + 9, FY - 1, C.log2, 2);
     this.px(FX - 10, FY - 2, 2, 2, C.logEnd); this.px(FX + 9, FY - 2, 2, 2, C.logEnd);
     // flat stone for the hourglass
-    this.ellipse(254, 197, 8, 3, C.ol); this.shade(254, 196, 7, 2, [C.stoneHi, C.stone[0], C.stone[3]]);
+    this.ellipse(266, 197, 8, 3, C.ol); this.shade(266, 196, 7, 2, [C.stoneHi, C.stone[0], C.stone[3]]);
     // foreground bushes
     for (const [x, y, rr] of [[8, 214, 22], [40, 220, 16], [372, 212, 24], [344, 222, 14]]) this.ellipse(x, y, rr, Math.round(rr * 0.7), "#16261C");
   }
@@ -653,7 +653,7 @@ export class Room {
 
   // ------------------------------------------------------------ props
   drawHourglass() {
-    const hx = 250, hy = 180;
+    const hx = 262, hy = 180;
     this.px(hx - 1, hy - 1, 10, 3, C.ol); this.px(hx - 1, hy + 14, 10, 3, C.ol);
     this.px(hx, hy, 8, 2, C.log); this.px(hx, hy + 14, 8, 2, C.log);
     this.px(hx + 1, hy + 2, 1, 12, C.log2); this.px(hx + 6, hy + 2, 1, 12, C.log2);
@@ -665,7 +665,7 @@ export class Room {
   }
 
   drawSapling() {
-    const x0 = 270, base = GY;
+    const x0 = 280, base = GY;
     const sway = this.reduced ? 0 : Math.round(Math.sin(this.t * 1.1) * 0.6);
     this.px(x0 - 3, base - 1, 8, 2, "#4A3524");
     const stem = [1, 4, 8, 12, 16][this.stage] || 1;
@@ -700,7 +700,7 @@ export class Room {
     if (!img) return false;
     const breathe = this.reduced ? 0 : Math.sin(this.t * 1.5) * 0.35;
     const h = KNIGHT_H + breathe, w = (img.width / img.height) * KNIGHT_H;
-    this.blit(img, KX + 2, GY + 1 - Math.round(this.hop), w, h);
+    this.blit(img, KX + 4, GY + 2 - Math.round(this.hop), w, h);
     if (st === "celebrate" && !this.reduced) for (let i = 0; i < 2; i++) if (Math.sin(this.t * 12 + i * 2) > 0.5) this.glyph("spark", KX - 10 + i * 22, GY - KNIGHT_H - 2 + i * 6, "#FFF6D8");
     return true;
   }
