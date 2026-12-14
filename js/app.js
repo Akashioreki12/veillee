@@ -2,6 +2,7 @@ import { load, save, onChange, dateKey, addDays, uid, isExtension, defaults } fr
 import * as E from "./engine.js";
 import { t, setLang, getLang } from "./i18n.js";
 import { Room, partOfDay } from "./room.js";
+import { pixelSvg } from "./pixfont.js";
 import { QUOTES } from "./quotes.js";
 import * as S from "./sound.js";
 
@@ -87,7 +88,8 @@ function renderAll() {
 function renderHeader() {
   const now = new Date();
   const name = st.settings.name.trim();
-  $("#greet").textContent = t(partOfDay(now.getHours())) + (name ? `, ${name}` : "");
+  const greet = `${t(partOfDay(now.getHours()))}, ${name || t("traveler")}..`;
+  if (renderHeader.g !== greet) { renderHeader.g = greet; $("#greet").innerHTML = pixelSvg(greet); $("#greet").setAttribute("aria-label", greet); }
   $("#date").textContent = new Intl.DateTimeFormat(getLang(), { weekday: "long", day: "numeric", month: "long" }).format(now);
   $("#clock").textContent = new Intl.DateTimeFormat(getLang(), { hour: "2-digit", minute: "2-digit" }).format(now);
 }
@@ -142,7 +144,7 @@ function tick() {
   const tm = st.timer;
   const rem = E.remaining(tm);
   const txt = fmt(rem);
-  if (txt !== tick.last) { tick.last = txt; $("#time").innerHTML = pixelText(txt); $("#time").setAttribute("aria-label", txt); }
+  if (txt !== tick.last) { tick.last = txt; $("#time").innerHTML = pixelSvg(txt); $("#time").setAttribute("aria-label", txt); }
   document.title = tm.status === "running" ? `${txt} · ${t(tm.mode)}` : "Clairière";
   const pct = tm.durationMs ? 1 - rem / tm.durationMs : 0;
   updateXp(tm.status === "idle" ? 0 : pct, tm.mode);
@@ -210,31 +212,6 @@ function react(ev) {
     pip.feel("sad", 2600);
     pip.say(t("say_stopped", { m: ev.minutes }), 3600);
   }
-}
-
-// pixel digits (5x7) for the big timer
-const FONT = {
-  0: ["01110", "10001", "10011", "10101", "11001", "10001", "01110"],
-  1: ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
-  2: ["01110", "10001", "00001", "00010", "00100", "01000", "11111"],
-  3: ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
-  4: ["00010", "00110", "01010", "10010", "11111", "00010", "00010"],
-  5: ["11111", "10000", "11110", "00001", "00001", "10001", "01110"],
-  6: ["00110", "01000", "10000", "11110", "10001", "10001", "01110"],
-  7: ["11111", "00001", "00010", "00100", "01000", "01000", "01000"],
-  8: ["01110", "10001", "10001", "01110", "10001", "10001", "01110"],
-  9: ["01110", "10001", "10001", "01111", "00001", "00010", "01100"],
-  ":": ["0", "1", "1", "0", "1", "1", "0"],
-};
-function pixelText(str) {
-  let x = 0, d = "";
-  for (const ch of str) {
-    const g = FONT[ch];
-    if (!g) continue;
-    g.forEach((row, y) => [...row].forEach((v, i) => { if (v === "1") d += `M${x + i} ${y}h1v1h-1z`; }));
-    x += g[0].length + 1;
-  }
-  return `<svg viewBox="0 0 ${x} 8" aria-hidden="true"><path d="${d}" fill="#241634" transform="translate(1 1)"/><path d="${d}" fill="#3D2F66" transform="translate(.5 .5)"/><path d="${d}" fill="#F6EBD9"/></svg>`;
 }
 
 // XP bar under the timer

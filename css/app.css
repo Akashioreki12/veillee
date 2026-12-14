@@ -43,8 +43,9 @@ svg { display: block; }
 
 /* ---------- top bar ---------- */
 .top { position: fixed; top: 0; left: 0; right: 0; z-index: 3; display: flex; justify-content: space-between; align-items: flex-start; padding: 22px 30px; pointer-events: none; }
-.greet h1 { margin: 0; font-size: 22px; font-weight: 700; text-shadow: 2px 2px 0 var(--dark); }
-.greet p { margin: 4px 0 0; color: var(--ink-2); font-size: 13.5px; text-transform: capitalize; text-shadow: 1px 1px 0 var(--dark); }
+.greet h1 { margin: 0; height: 22px; }
+.greet h1 svg { height: 100%; width: auto; }
+.greet p { margin: 8px 0 0; color: var(--ink-2); font-size: 13.5px; text-transform: capitalize; text-shadow: 1px 1px 0 var(--dark); }
 .clock { font-family: var(--mono); font-size: 15px; font-weight: 700; padding: 8px 14px; background: var(--panel); clip-path: var(--notch); box-shadow: inset 0 0 0 3px var(--edge); font-variant-numeric: tabular-nums; }
 
 /* ---------- layout ---------- */
