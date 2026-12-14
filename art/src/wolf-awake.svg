@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240" width="800" height="480">
+  <!-- Original illustration for Clairière: a grey wolf resting by a campfire (fire on the right). -->
+  <defs>
+    <linearGradient id="fur" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8E8A9C"/>
+      <stop offset="0.55" stop-color="#A9A5B4"/>
+      <stop offset="1" stop-color="#C9C5D0"/>
+    </linearGradient>
+    <linearGradient id="back" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5A5669"/>
+      <stop offset="1" stop-color="#8E8A9C" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="belly" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#D9D5DE"/>
+      <stop offset="1" stop-color="#EFEDF2"/>
+    </linearGradient>
+    <linearGradient id="fire" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0.6" stop-color="#FF9A3C" stop-opacity="0"/>
+      <stop offset="1" stop-color="#FFA24A" stop-opacity="0.28"/>
+    </linearGradient>
+    <linearGradient id="tailg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#E4E1E8"/>
+      <stop offset="0.35" stop-color="#A9A5B4"/>
+      <stop offset="1" stop-color="#7C7890"/>
+    </linearGradient>
+    <g id="outline" fill="#1C1826" stroke="#1C1826" stroke-width="9" stroke-linejoin="round">
+    <path d="M126,204 C100,196 66,196 42,204 C22,211 14,222 26,228 C40,232 90,230 128,228 Z"/>
+    <path d="M92,206 C86,166 116,138 162,136 C200,134 220,160 220,192 L218,228 L104,228 C95,222 93,214 92,206 Z"/>
+    <path d="M128,150 C168,126 236,122 274,138 L292,190 L286,228 L150,228 Z"/>
+    <path d="M252,204 C246,160 256,122 282,96 C298,80 326,84 338,102 C350,124 344,164 334,202 L328,228 L258,228 Z"/>
+    <path d="M286,84 C286,58 306,44 328,48 C346,52 356,64 360,74 L382,82 C392,85 394,96 386,100 L346,108 C330,112 312,112 300,104 C290,98 286,92 286,84 Z"/>
+    <path d="M262,206 L356,210 C372,211 378,220 372,226 C366,231 352,230 340,229 L268,229 Z"/>
+      <path d="M290,66 L296,20 L320,54 Z"/><path d="M308,58 L324,12 L342,56 Z"/><path d="M118,228 C116,216 132,210 156,212 C176,214 186,220 184,228 Z"/><path d="M276,196 L350,200 C364,201 368,210 362,215 C356,219 346,218 336,217 L280,216 Z"/>
+    </g>
+    <clipPath id="wolfclip">
+    <path d="M126,204 C100,196 66,196 42,204 C22,211 14,222 26,228 C40,232 90,230 128,228 Z"/>
+    <path d="M92,206 C86,166 116,138 162,136 C200,134 220,160 220,192 L218,228 L104,228 C95,222 93,214 92,206 Z"/>
+    <path d="M128,150 C168,126 236,122 274,138 L292,190 L286,228 L150,228 Z"/>
+    <path d="M252,204 C246,160 256,122 282,96 C298,80 326,84 338,102 C350,124 344,164 334,202 L328,228 L258,228 Z"/>
+    <path d="M286,84 C286,58 306,44 328,48 C346,52 356,64 360,74 L382,82 C392,85 394,96 386,100 L346,108 C330,112 312,112 300,104 C290,98 286,92 286,84 Z"/>
+    <path d="M262,206 L356,210 C372,211 378,220 372,226 C366,231 352,230 340,229 L268,229 Z"/>
+    </clipPath>
+  </defs>
+
+  <use href="#outline"/>
+  <g id="silhouette-src" stroke="none">
+    <!-- tail curling forward along the ground -->
+    <path id="tail" fill="url(#tailg)" d="M126,204 C100,196 66,196 42,204 C22,211 14,222 26,228 C40,232 90,230 128,228 Z"/>
+    <!-- haunch -->
+    <path fill="url(#fur)" d="M92,206 C86,166 116,138 162,136 C200,134 220,160 220,192 L218,228 L104,228 C95,222 93,214 92,206 Z"/>
+    <!-- body -->
+    <path fill="url(#fur)" d="M128,150 C168,126 236,122 274,138 L292,190 L286,228 L150,228 Z"/>
+    <!-- chest and neck rising to the head -->
+    <path fill="url(#fur)" d="M252,204 C246,160 256,122 282,96 C298,80 326,84 338,102 C350,124 344,164 334,202 L328,228 L258,228 Z"/>
+    <!-- back ear -->
+    <path fill="#7C7890" d="M290,66 L296,20 L320,54 Z"/>
+    <!-- head -->
+    <path fill="url(#fur)" d="M286,84 C286,58 306,44 328,48 C346,52 356,64 360,74 L382,82 C392,85 394,96 386,100 L346,108 C330,112 312,112 300,104 C290,98 286,92 286,84 Z"/>
+    <!-- front ear -->
+    <path fill="#9894A6" d="M308,58 L324,12 L342,56 Z"/>
+    <!-- hind paw -->
+    <path fill="url(#belly)" d="M118,228 C116,216 132,210 156,212 C176,214 186,220 184,228 Z"/>
+    <!-- far front leg -->
+    <path fill="#8E8A9C" d="M276,196 L350,200 C364,201 368,210 362,215 C356,219 346,218 336,217 L280,216 Z"/>
+    <!-- near front leg -->
+    <path fill="url(#belly)" d="M262,206 L356,210 C372,211 378,220 372,226 C366,231 352,230 340,229 L268,229 Z"/>
+  </g>
+
+
+  <!-- fur details (no outline) -->
+  <g stroke="none">
+    <!-- dark saddle along the back -->
+    <path fill="url(#back)" d="M132,150 C170,130 232,126 270,140 L276,162 C236,150 180,152 140,170 Z"/>
+    <path fill="url(#back)" d="M96,190 C98,160 124,142 160,140 C150,150 122,160 106,196 Z"/>
+    <path fill="#6E6A80" opacity="0.5" d="M300,104 C316,114 332,116 344,110 C338,120 318,124 300,116 Z"/>
+    <path fill="#6E6A80" opacity="0.35" d="M216,196 C224,210 240,220 262,222 L262,228 L216,228 Z"/>
+    <!-- pale chest ruff -->
+    <path fill="url(#belly)" d="M300,108 C318,118 334,124 338,140 C342,160 336,186 330,206 L322,200 L326,186 L314,190 L318,172 L306,176 L310,156 L298,160 L302,140 L290,146 C290,130 294,118 300,108 Z"/>
+    <!-- muzzle and jaw -->
+    <path fill="#DAD6E0" d="M330,92 L384,88 C390,90 390,96 384,98 L346,106 C336,108 328,102 330,92 Z"/>
+    <path fill="#EFEDF2" d="M318,100 C330,104 340,106 352,104 L346,110 C334,112 322,108 318,100 Z"/>
+    <!-- cheek fur -->
+    <path fill="#D4D0DA" d="M290,90 L300,104 L306,96 L312,108 L318,98 L322,110 L330,100 C320,98 306,94 296,82 Z"/>
+    <!-- nose and mouth -->
+    <ellipse cx="386" cy="88" rx="7" ry="5.5" fill="#1C1826"/>
+    <ellipse cx="384" cy="86" rx="2.5" ry="1.6" fill="#6A6478"/>
+    <path d="M352,101 C360,101 368,99 376,97" stroke="#4A4558" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <!-- open eye -->
+    <path d="M328,72 C333,64 344,64 349,71 C344,77 333,78 328,72 Z" fill="#F2C14E" stroke="#1C1826" stroke-width="2.5"/><circle cx="340" cy="71" r="3.6" fill="#1C1826"/><circle cx="341.5" cy="69.5" r="1.2" fill="#FFFFFF"/>
+    <path d="M326,64 C334,60 344,61 352,66" stroke="#6A6478" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <!-- inner ears -->
+    <path fill="#C99AA6" d="M318,50 L325,24 L334,52 Z"/>
+    <path fill="#5A5669" d="M300,58 L297,32 L312,52 Z"/>
+    <!-- tail tip and stripes -->
+    <path fill="#F2F0F5" d="M42,204 C26,209 16,220 26,228 C34,230 44,229 52,228 C42,222 40,212 50,202 Z"/>
+    <path d="M70,202 C72,210 72,220 70,228" stroke="#7C7890" stroke-width="2.5" fill="none"/>
+    <path d="M94,200 C96,208 96,220 94,228" stroke="#7C7890" stroke-width="2.5" fill="none"/>
+    <!-- paw toes -->
+    <path d="M356,212 L356,229 M364,213 L364,229" stroke="#7C7890" stroke-width="2.5"/>
+    <path d="M154,214 L154,228 M166,215 L166,228" stroke="#8E8A9C" stroke-width="2.5"/>
+    <!-- fur strokes -->
+    <g stroke="#6E6A80" stroke-width="2.5" fill="none" stroke-linecap="round">
+      <path d="M150,160 l14,-6"/><path d="M180,150 l16,-4"/><path d="M212,148 l16,-2"/><path d="M244,150 l14,2"/>
+      <path d="M170,176 l12,-4"/><path d="M200,170 l14,-2"/><path d="M232,172 l12,0"/>
+      <path d="M118,176 l10,-10"/><path d="M132,196 l8,-12"/><path d="M196,196 l-8,-12"/>
+      <path d="M268,120 l10,-10"/><path d="M276,140 l8,-8"/>
+    </g>
+    <g stroke="#E4E1E8" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.8">
+      <path d="M210,206 l12,-2"/><path d="M180,212 l12,-2"/><path d="M240,200 l10,0"/><path d="M314,80 l10,-4"/>
+    </g>
+  </g>
+
+  <!-- warm firelight on the side facing the fire, cool rim on the back -->
+  <g clip-path="url(#wolfclip)">
+    <rect x="0" y="0" width="400" height="240" fill="url(#fire)"/>
+    <path d="M128,146 C168,124 236,120 274,136" stroke="#B9C6FF" stroke-width="4" fill="none" opacity="0.45"/>
+    <path d="M288,64 C296,50 312,44 326,46" stroke="#B9C6FF" stroke-width="3" fill="none" opacity="0.45"/>
+  </g>
+</svg>
