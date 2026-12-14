@@ -9,6 +9,7 @@
 </head>
 <body>
   <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="bubble" id="bubble"></div>
 
   <header class="top">
     <div class="greet">
@@ -34,20 +35,17 @@
     </aside>
 
     <section class="center">
-      <div class="pip-wrap">
-        <div class="bubble" id="bubble"></div>
-        <svg class="gauge" id="gauge" viewBox="-200 -200 400 400" aria-hidden="true"></svg>
-        <div class="pip" id="pip"></div>
-      </div>
-
       <div class="modes" role="tablist" id="modes">
         <button role="tab" data-mode="focus" data-i18n="focus"></button>
         <button role="tab" data-mode="short" data-i18n="short"></button>
         <button role="tab" data-mode="long" data-i18n="long"></button>
       </div>
 
-      <div class="time" id="time" aria-live="off">25:00</div>
-      <div class="cycle" id="cycle" aria-hidden="true"></div>
+      <div class="time" id="time" role="timer" aria-label="25:00"></div>
+      <div class="xp-row">
+        <div class="xp" id="xp" aria-hidden="true"></div>
+        <div class="cycle" id="cycle" aria-hidden="true"></div>
+      </div>
 
       <div class="task-row">
         <input id="task" maxlength="80" data-i18n-ph="taskPlaceholder" autocomplete="off">

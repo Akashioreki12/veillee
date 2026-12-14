@@ -29,7 +29,8 @@
     "storage",
     "alarms",
     "notifications",
-    "declarativeNetRequest"
+    "declarativeNetRequest",
+    "idle"
   ],
   "optional_host_permissions": [
     "<all_urls>"

@@ -91,9 +91,9 @@ export function levelInfo(totalMin) {
 export const ACCESSORIES = [
   { id: "none", level: 1 },
   { id: "scarf", level: 2 },
-  { id: "headphones", level: 3 },
-  { id: "beret", level: 4 },
-  { id: "helmet", level: 5 },
+  { id: "headphones", level: 1 },
+  { id: "plume", level: 4 },
+  { id: "cape", level: 5 },
   { id: "crown", level: 7 },
 ];
 
@@ -114,4 +114,28 @@ export function streak(days, today = dateKey()) {
   if (!has(today)) d.setDate(d.getDate() - 1); // today not started yet: streak still alive
   while (has(dateKey(d))) { n++; d.setDate(d.getDate() - 1); }
   return n;
+}
+
+// ---------------------------------------------------------------- site rules
+export const hostMatches = (host, d) => host === d || host.endsWith("." + d);
+
+export function normalizeDomain(input) {
+  const d = String(input || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split(/[/?#]/)[0];
+  return /^[a-z0-9.-]+\.[a-z]{2,}$/.test(d) ? d : null;
+}
+
+export function usedMin(st, domain, day = dateKey()) {
+  return Math.floor((st.usage?.[day]?.[domain] || 0) / 60);
+}
+
+// Why a host is blocked right now: "focus", "limit" or null.
+export function blockReason(st, host, now = Date.now()) {
+  const s = st.settings;
+  const allowed = (d) => (st.allow?.[d] || 0) > now;
+  const lim = (s.limits || []).find((l) => hostMatches(host, l.domain));
+  if (lim && !allowed(lim.domain) && (st.usage?.[dateKey()]?.[lim.domain] || 0) >= lim.minutes * 60) return { reason: "limit", domain: lim.domain, minutes: lim.minutes };
+  const t = st.timer;
+  const d = s.blockList.find((x) => hostMatches(host, x));
+  if (d && s.blockDuringFocus && t.status === "running" && t.mode === "focus" && !allowed(d)) return { reason: "focus", domain: d };
+  return null;
 }

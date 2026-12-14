@@ -7,21 +7,19 @@
   <link rel="icon" href="icons/icon32.png">
   <link rel="stylesheet" href="css/app.css">
   <style>
-    body { display: grid; place-items: center; }
+    body { display: grid; place-items: start center; padding-top: 14vh; }
     .wall { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 30px 40px 34px; width: min(520px, 92vw); }
-    .wall .pip { position: relative; left: auto; top: auto; transform: none; width: 190px; height: 200px; }
     .wall h1 { margin: 6px 0 8px; font-size: 26px; font-weight: 700; }
     .wall p { margin: 0; color: var(--ink-2); font-size: 15px; line-height: 1.5; }
     .wall .btns { display: flex; gap: 10px; margin-top: 22px; flex-wrap: wrap; justify-content: center; }
     .wall .primary { min-width: 0; }
-    .wall .bubble { top: -18px; }
   </style>
 </head>
 <body>
   <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="bubble" id="bubble"></div>
   <main class="wall card">
-    <div style="position:relative"><div class="bubble" id="bubble"></div><div class="pip" id="pip"></div></div>
-    <h1 id="title"></h1>
+        <h1 id="title"></h1>
     <p id="sub"></p>
     <div class="btns">
       <button class="primary" id="back"></button>

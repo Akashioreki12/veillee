@@ -1,8 +1,7 @@
 import { load, save, onChange, dateKey, addDays, uid, isExtension, defaults } from "./store.js";
 import * as E from "./engine.js";
 import { t, setLang, getLang } from "./i18n.js";
-import { Scene, partOfDay } from "./scene.js";
-import { Mascot } from "./mascot.js";
+import { Room, partOfDay } from "./room.js";
 import { QUOTES } from "./quotes.js";
 import * as S from "./sound.js";
 
@@ -29,13 +28,13 @@ let lastStage = -1;
 (async function boot() {
   st = await load();
   setLang(st.settings.lang);
-  scene = new Scene($("#scene"));
-  pip = new Mascot($("#pip"), $("#bubble"));
+  scene = new Room($("#scene"), $("#bubble"));
+  pip = scene;
   pip.onPet = () => pip.say(t("say_pet"), 1800);
   pip.onPoke = () => { if (st.settings.sound) S.pop(); };
   applySettings();
   renderAll();
-  buildGauge();
+  buildXp();
   bindTimer();
   bindTodo();
   bindPlanner();
@@ -63,7 +62,7 @@ function applySettings() {
   $$("[data-i18n-ph]").forEach((n) => (n.placeholder = t(n.dataset.i18nPh)));
   $$("[data-i18n-title]").forEach((n) => (n.title = t(n.dataset.i18nTitle)));
   const reduced = s.reducedMotion || matchMedia("(prefers-reduced-motion: reduce)").matches;
-  scene?.setMode(s.scene); scene?.setReducedMotion(reduced);
+  scene?.setMode(s.scene); scene?.setReducedMotion(reduced); scene?.setRain(s.ambient === "rain");
   pip?.setReducedMotion(reduced);
   pip?.setAccessory(st.mascot.accessory);
   renderChips();
@@ -142,9 +141,12 @@ function renderTimer() {
 function tick() {
   const tm = st.timer;
   const rem = E.remaining(tm);
-  $("#time").textContent = fmt(rem);
-  document.title = tm.status === "running" ? `${fmt(rem)} · ${t(tm.mode)}` : "Clairière";
-  updateGauge(tm.durationMs ? 1 - rem / tm.durationMs : 0, tm.mode);
+  const txt = fmt(rem);
+  if (txt !== tick.last) { tick.last = txt; $("#time").innerHTML = pixelText(txt); $("#time").setAttribute("aria-label", txt); }
+  document.title = tm.status === "running" ? `${txt} · ${t(tm.mode)}` : "Clairière";
+  const pct = tm.durationMs ? 1 - rem / tm.durationMs : 0;
+  updateXp(tm.status === "idle" ? 0 : pct, tm.mode);
+  scene?.setProgress(tm.status === "idle" ? 0 : pct, tm.status === "running");
   if (tm.status === "running" && rem <= 0) finishIfDue();
 }
 
@@ -210,34 +212,48 @@ function react(ev) {
   }
 }
 
-// gauge of ticks around Pip, inspired by a mood dial
-const TICKS = 64;
-function buildGauge() {
-  const g = $("#gauge");
-  const NS = "http://www.w3.org/2000/svg";
-  for (let i = 0; i < TICKS; i++) {
-    const a = (Math.PI * (0.78 + (i / (TICKS - 1)) * 1.44));
-    const long = i % 8 === 0;
-    const r1 = 168, r2 = long ? 150 : 157;
-    const l = document.createElementNS(NS, "line");
-    l.setAttribute("x1", (Math.cos(a) * r1).toFixed(1)); l.setAttribute("y1", (Math.sin(a) * r1).toFixed(1));
-    l.setAttribute("x2", (Math.cos(a) * r2).toFixed(1)); l.setAttribute("y2", (Math.sin(a) * r2).toFixed(1));
-    g.appendChild(l);
+// pixel digits (5x7) for the big timer
+const FONT = {
+  0: ["01110", "10001", "10011", "10101", "11001", "10001", "01110"],
+  1: ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
+  2: ["01110", "10001", "00001", "00010", "00100", "01000", "11111"],
+  3: ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
+  4: ["00010", "00110", "01010", "10010", "11111", "00010", "00010"],
+  5: ["11111", "10000", "11110", "00001", "00001", "10001", "01110"],
+  6: ["00110", "01000", "10000", "11110", "10001", "10001", "01110"],
+  7: ["11111", "00001", "00010", "00100", "01000", "01000", "01000"],
+  8: ["01110", "10001", "10001", "01110", "10001", "10001", "01110"],
+  9: ["01110", "10001", "10001", "01111", "00001", "00010", "01100"],
+  ":": ["0", "1", "1", "0", "1", "1", "0"],
+};
+function pixelText(str) {
+  let x = 0, d = "";
+  for (const ch of str) {
+    const g = FONT[ch];
+    if (!g) continue;
+    g.forEach((row, y) => [...row].forEach((v, i) => { if (v === "1") d += `M${x + i} ${y}h1v1h-1z`; }));
+    x += g[0].length + 1;
   }
-  lastGauge = -1;
+  return `<svg viewBox="0 0 ${x} 8" aria-hidden="true"><path d="${d}" fill="#241634" transform="translate(1 1)"/><path d="${d}" fill="#3D2F66" transform="translate(.5 .5)"/><path d="${d}" fill="#F6EBD9"/></svg>`;
+}
+
+// XP bar under the timer
+const XP_N = 30;
+let lastXp = "";
+function buildXp() {
+  const xp = $("#xp");
+  for (let i = 0; i < XP_N; i++) xp.append(h("i"));
+  lastXp = "";
   tick();
 }
-let lastGauge = -1;
-function updateGauge(pct, mode) {
-  const lit = Math.round(pct * TICKS);
+function updateXp(pct, mode) {
+  const lit = Math.round(pct * XP_N);
   const key = lit + mode;
-  if (key === lastGauge) return;
-  lastGauge = key;
-  const color = mode === "focus" ? "#C6F36B" : mode === "short" ? "#7FD3F2" : "#B9A6FF";
-  $$("#gauge line").forEach((l, i) => {
-    l.setAttribute("stroke", i < lit ? color : "#FFFFFF");
-    l.setAttribute("opacity", i < lit ? "0.95" : "0.16");
-  });
+  if (key === lastXp) return;
+  lastXp = key;
+  const xp = $("#xp");
+  xp.className = "xp " + mode;
+  $$("i", xp).forEach((n, i) => n.classList.toggle("on", i < lit));
 }
 
 // ------------------------------------------------------------------ Pip state
@@ -556,6 +572,7 @@ function toggleSound() {
     opts.append(h("button", { class: st.settings.ambient === k ? "on" : "", onclick: () => {
       commit({ settings: { ...st.settings, ambient: k } });
       S.setAmbient(k, st.settings.ambientVolume);
+      scene.setRain(k === "rain");
       $("#soundBtn").classList.toggle("lit", k !== "off");
       $$("button", opts).forEach((x) => x.classList.toggle("on", x === event.currentTarget));
     } }, t("ambient_" + k)));
@@ -638,7 +655,7 @@ function progressView() {
       h("div", { class: "track" }, h("i", { style: `width:${lv.pct * 100}%` })),
       h("p", { class: "sub", style: "margin-top:8px" }, lv.next ? t("nextLevel", { m: lv.next - (s.totalMin || 0), l: lv.level + 1 }) : t("maxLevel")))));
   wrap.append(h("h3", {}, t("wardrobe", { name: st.mascot.name })));
-  const icons = { none: "○", scarf: "🧣", headphones: "🎧", beret: "🎨", helmet: "🛡️", crown: "🌿" };
+  const icons = { none: "⚔️", scarf: "🧣", headphones: "🎧", plume: "🪶", cape: "🦸", crown: "👑" };
   const wr = h("div", { class: "wardrobe" });
   for (const a of E.ACCESSORIES) {
     const locked = lv.level < a.level;
@@ -656,9 +673,44 @@ function blockerView() {
   const s = st.settings;
   const wrap = h("div");
   wrap.append(h("h2", {}, t("blocker")));
+
+  // ---- daily limits
+  wrap.append(h("h3", {}, t("limitsTitle")));
+  wrap.append(h("p", { class: "sub" }, t("limitsDesc")));
+  const limits = h("div", { class: "limits", style: "margin-top:10px" });
+  if (!s.limits.length) limits.append(h("p", { class: "note", style: "margin:0" }, t("noLimits")));
+  for (const l of s.limits) {
+    const used = E.usedMin(st, l.domain);
+    const pct = Math.min(1, used / l.minutes);
+    const minInput = h("input", { type: "number", min: 1, max: 600, value: l.minutes, "aria-label": t("minPerDay") });
+    minInput.addEventListener("change", () => {
+      const v = Math.max(1, Math.min(600, Number(minInput.value) || l.minutes));
+      commit({ settings: { ...st.settings, limits: st.settings.limits.map((x) => (x.domain === l.domain ? { ...x, minutes: v } : x)) } });
+    });
+    limits.append(h("div", { class: "limit" },
+      h("b", {}, l.domain),
+      h("div", { class: "meter" }, h("div", { class: "track" }, h("i", { class: pct >= 1 ? "over" : "", style: `width:${pct * 100}%` })), h("small", {}, t("usedOf", { u: used, m: l.minutes }))),
+      h("label", {}, minInput, "min"),
+      h("button", { "aria-label": t("remove"), title: t("remove"), onclick: () => commit({ settings: { ...st.settings, limits: st.settings.limits.filter((x) => x.domain !== l.domain) } }) }, "×")));
+  }
+  wrap.append(limits);
+  const ld = h("input", { placeholder: t("addSite") });
+  const lm = h("input", { class: "narrow", type: "number", min: 1, max: 600, value: 30, "aria-label": t("minPerDay") });
+  wrap.append(h("form", { class: "inline-form", onsubmit: (e) => {
+    e.preventDefault();
+    const d = E.normalizeDomain(ld.value);
+    if (!d || st.settings.limits.some((x) => x.domain === d)) { ld.focus(); return; }
+    const m = Math.max(1, Math.min(600, Number(lm.value) || 30));
+    commit({ settings: { ...st.settings, limits: [...st.settings.limits, { domain: d, minutes: m }] } });
+    ensurePermission();
+  } }, ld, lm, h("button", { class: "solid", type: "submit" }, t("add"))));
+  wrap.append(h("p", { class: "note" }, t("appsNote")));
+
+  // ---- focus blocking
+  wrap.append(h("h3", {}, t("focusBlockTitle")));
   wrap.append(toggleRow(t("blockTitle"), s.blockDuringFocus, (v) => commit({ settings: { ...st.settings, blockDuringFocus: v } })));
   wrap.append(h("p", { class: "sub", style: "margin-top:10px" }, t("blockDesc")));
-  const list = h("div", { class: "list", style: "margin-top:14px" });
+  const list = h("div", { class: "list", style: "margin-top:12px" });
   const now = Date.now();
   for (const d of s.blockList) {
     const until = st.allow[d];
@@ -667,25 +719,32 @@ function blockerView() {
   }
   wrap.append(list);
   const input = h("input", { placeholder: t("addSite") });
-  const form = h("form", { class: "inline-form", onsubmit: (e) => {
+  wrap.append(h("form", { class: "inline-form", onsubmit: (e) => {
     e.preventDefault();
-    const d = input.value.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0];
-    if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d) || st.settings.blockList.includes(d)) return;
+    const d = E.normalizeDomain(input.value);
+    if (!d || st.settings.blockList.includes(d)) return;
     commit({ settings: { ...st.settings, blockList: [...st.settings.blockList, d] } });
-  } }, input, h("button", { class: "solid", type: "submit" }, t("add")));
-  wrap.append(form);
+  } }, input, h("button", { class: "solid", type: "submit" }, t("add"))));
+
+  // ---- permission
   if (isExtension) {
     wrap.append(h("h3", {}, t("permTitle")));
     wrap.append(h("p", { class: "sub" }, t("permDesc", { name: st.mascot.name })));
     const btn = h("button", { class: "ghost" }, t("permGrant"));
     chrome.permissions.contains({ origins: ["<all_urls>"] }).then((ok) => { if (ok) { btn.textContent = t("permOk"); btn.disabled = true; } });
-    btn.addEventListener("click", async () => {
-      const ok = await chrome.permissions.request({ origins: ["<all_urls>"] });
-      if (ok) { btn.textContent = t("permOk"); btn.disabled = true; chrome.runtime.sendMessage({ type: "rebuild" }).catch(() => {}); }
-    });
+    btn.addEventListener("click", async () => { if (await ensurePermission()) { btn.textContent = t("permOk"); btn.disabled = true; } });
     wrap.append(h("div", { class: "row-btns" }, btn));
   }
   return wrap;
+}
+
+async function ensurePermission() {
+  if (!isExtension) return false;
+  const has = await chrome.permissions.contains({ origins: ["<all_urls>"] });
+  if (has) return true;
+  const ok = await chrome.permissions.request({ origins: ["<all_urls>"] }).catch(() => false);
+  if (ok) chrome.runtime.sendMessage({ type: "rebuild" }).catch(() => {});
+  return ok;
 }
 
 function toggleRow(label, on, cb) {

@@ -28,6 +28,7 @@ export function defaults() {
       blockList: DEFAULT_BLOCKLIST.slice(),
       ambient: "off",
       ambientVolume: 0.35,
+      limits: [],
     },
     timer: {
       mode: "focus",
@@ -44,8 +45,9 @@ export function defaults() {
     todos: {},
     plans: {},
     stats: { days: {}, totalMin: 0, sessions: 0, resisted: 0, stoppedEarly: 0 },
-    mascot: { name: "Pip", accessory: "none" },
+    mascot: { name: "Pip", accessory: "headphones" },
     allow: {},
+    usage: {},
     lastEvent: null,
   };
 }
@@ -77,6 +79,8 @@ export async function load() {
   out.todos = raw.todos || {};
   out.plans = raw.plans || {};
   out.allow = raw.allow || {};
+  out.usage = raw.usage || {};
+  if (raw.settings?.limits) out.settings.limits = raw.settings.limits;
   if (raw.settings?.blockList) out.settings.blockList = raw.settings.blockList;
   return out;
 }
