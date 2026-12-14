@@ -286,3 +286,9 @@ li:hover .row-act, li:focus-within .row-act { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
+
+/* Arabic: the greeting is plain text (the pixel font is Latin only) and the layout mirrors */
+.greet h1.txt { height: auto; font-size: 26px; font-weight: 800; color: #F6EBD9; text-shadow: 2px 2px 0 #120C22; line-height: 1.2; }
+[dir="rtl"] body { font-family: "Segoe UI", Tahoma, var(--font); }
+[dir="rtl"] #time, [dir="rtl"] .clock, [dir="rtl"] .xp-row { direction: ltr; }
+[dir="rtl"] *, [dir="rtl"] *::before { letter-spacing: 0 !important; }

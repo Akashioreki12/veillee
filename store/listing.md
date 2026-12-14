@@ -30,7 +30,7 @@ BLOCK AND LIMIT
 PRIVATE BY DESIGN
 - No account, no ads, no analytics, no network requests
 - Everything stays in your browser; export your data anytime
-- English and French
+- English, French and Arabic
 
 ## Detailed description (FR)
 Chaque nouvel onglet s'ouvre sur un campement de nuit : un chevalier et son loup au coin du feu, la fenêtre du château allumée, des lucioles. La scène suit l'heure réelle, de l'aube à la nuit.
@@ -52,7 +52,7 @@ BLOQUER ET LIMITER
 PRIVÉ PAR DÉFAUT
 - Pas de compte, pas de pub, pas de statistiques, aucune requête réseau
 - Tout reste dans ton navigateur ; export de tes données à tout moment
-- Français et anglais
+- Français, anglais et arabe
 
 ## Single purpose
 A new tab page that helps the user focus: timer, tasks, and blocking or limiting time on sites the user chooses.
@@ -73,3 +73,24 @@ Collects: nothing. Web history: not collected (only time on user-chosen sites, s
 - Screenshots 1280x800: store/screenshots/
 - Small promo tile 440x280: store/promo-440x280.png
 - Privacy policy URL: link to PRIVACY.md on the public repository
+
+## Detailed description (AR)
+كل علامة تبويب جديدة تفتح على مخيّم ليلي هادئ: فارس وذئبه حول النار، ونافذة القلعة مضاءة، واليراعات تحوم. يتبع المشهد الوقت الحقيقي من الفجر حتى الليل.
+
+التركيز
+- مؤقّت تركيز مع استراحات قصيرة وطويلة، وشريط خبرة وهدف يومي
+- شجيرة تنمو كلما اقتربت من هدفك اليومي؛ انقر على الذئب لإيقاظه
+
+التنظيم
+- قائمة مهام قصيرة لليوم
+- خطة يومية لليوم والغد
+
+الحجب والحدود
+- احجب المواقع المشتّتة أثناء جلسات التركيز
+- حدّد وقتًا يوميًا أقصى لكل موقع (مثلًا 30 دقيقة على يوتيوب)
+- عند انتهاء الوقت تظهر صفحة تذكير هادئة؛ ويمكنك أخذ 5 أو 15 أو 30 دقيقة إضافية عند الحاجة
+
+خصوصية تامة
+- بلا حساب ولا إعلانات ولا إحصاءات ولا أي اتصال بالشبكة
+- كل شيء يبقى في متصفحك، مع إمكانية تصدير بياناتك
+- العربية والفرنسية والإنجليزية

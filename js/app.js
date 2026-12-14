@@ -1,9 +1,12 @@
 import { load, save, onChange, dateKey, addDays, uid, isExtension, defaults } from "./store.js";
 import * as E from "./engine.js";
-import { t, setLang, getLang } from "./i18n.js";
+import { t, setLang, getLang, locale } from "./i18n.js";
 import { Room, partOfDay } from "./room.js";
 import { pixelSvg } from "./pixfont.js";
-import { QUOTES } from "./quotes.js";
+import { QUOTES as QUOTES_ALL } from "./quotes.js";
+import { PROVERBS_AR } from "./quotes_ar.js";
+let QUOTES = QUOTES_ALL;
+const pickQuotes = () => { const next = getLang() === "ar" ? PROVERBS_AR : QUOTES_ALL; if (next !== QUOTES) { QUOTES = next; qi = 0; return true; } return false; };
 import * as S from "./sound.js";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -59,6 +62,7 @@ let lastStage = -1;
 function applySettings() {
   const s = st.settings;
   setLang(s.lang);
+  if (quotesReady && pickQuotes()) showQuote(true);
   $$("[data-i18n]").forEach((n) => (n.textContent = t(n.dataset.i18n)));
   $$("[data-i18n-ph]").forEach((n) => (n.placeholder = t(n.dataset.i18nPh)));
   $$("[data-i18n-title]").forEach((n) => (n.title = t(n.dataset.i18nTitle)));
@@ -88,10 +92,10 @@ function renderAll() {
 function renderHeader() {
   const now = new Date();
   const name = st.settings.name.trim();
-  const greet = `${t(partOfDay(now.getHours()))}, ${name || t("traveler")}..`;
-  if (renderHeader.g !== greet) { renderHeader.g = greet; $("#greet").innerHTML = pixelSvg(greet); $("#greet").setAttribute("aria-label", greet); }
-  $("#date").textContent = new Intl.DateTimeFormat(getLang(), { weekday: "long", day: "numeric", month: "long" }).format(now);
-  $("#clock").textContent = new Intl.DateTimeFormat(getLang(), { hour: "2-digit", minute: "2-digit" }).format(now);
+  const greet = `${t(partOfDay(now.getHours()))}${getLang() === "ar" ? "،" : ","} ${name || t("traveler")}..`;
+  if (renderHeader.g !== greet) { renderHeader.g = greet; $("#greet").classList.toggle("txt", getLang() === "ar"); if (getLang() === "ar") $("#greet").textContent = greet; else $("#greet").innerHTML = pixelSvg(greet); $("#greet").setAttribute("aria-label", greet); }
+  $("#date").textContent = new Intl.DateTimeFormat(locale(), { weekday: "long", day: "numeric", month: "long" }).format(now);
+  $("#clock").textContent = new Intl.DateTimeFormat(locale(), { hour: "2-digit", minute: "2-digit" }).format(now);
 }
 
 function minuteTick() {
@@ -473,8 +477,10 @@ function closeEditor() { editing = null; $("#blockEditor").hidden = true; }
 
 // ------------------------------------------------------------------ quotes
 let qi = 0, qTimer = null, qStart = 0;
+var quotesReady = false;
 const Q_MS = 14000;
 function bindQuotes() {
+  pickQuotes(); quotesReady = true;
   const day = Math.floor(Date.now() / 86400000);
   qi = (day * 4) % QUOTES.length;
   showQuote(false);
@@ -485,7 +491,7 @@ function bindQuotes() {
     if (!("speechSynthesis" in window)) return;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(q.text);
-    u.lang = q.type === "twister_fr" ? "fr-FR" : q.type === "twister_en" ? "en-US" : /[éèàçùâêîôû]/i.test(q.text) ? "fr-FR" : "en-US";
+    u.lang = q.type === "proverb" ? "ar-SA" : q.type === "twister_fr" ? "fr-FR" : q.type === "twister_en" ? "en-US" : /[éèàçùâêîôû]/i.test(q.text) ? "fr-FR" : "en-US";
     u.rate = q.type.startsWith("twister") ? 1.05 : 0.95;
     speechSynthesis.speak(u);
   });
@@ -610,7 +616,7 @@ function progressView() {
     const k = dateKey(d);
     const m = s.days[k]?.focusMin || 0;
     const lvl = d > end ? "future" : m === 0 ? "" : m < goal * 0.25 ? "l1" : m < goal * 0.6 ? "l2" : m < goal ? "l3" : "l4";
-    heat.append(h("i", { class: lvl, title: `${new Intl.DateTimeFormat(getLang(), { day: "numeric", month: "short" }).format(d)} · ${m} min` }));
+    heat.append(h("i", { class: lvl, title: `${new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short" }).format(d)} · ${m} min` }));
   }
   wrap.append(heat, h("div", { class: "legend" }, t("less"), ...["", "l1", "l2", "l3", "l4"].map((c) => h("i", { class: c, style: c ? "" : "background:rgba(255,255,255,.06)" })), t("more")));
   $$(".legend i", wrap).forEach((i) => { const m = { l1: "#3E5A22", l2: "#6A9A33", l3: "#9DD95E", l4: "#C6F36B" }[i.className]; if (m) i.style.background = m; });
@@ -622,7 +628,7 @@ function progressView() {
   const max = Math.max(60, ...vals.map((v) => v[1]));
   for (const [d, m] of vals) {
     bars.append(h("div", { class: "bar" }, h("b", { class: m ? "" : "zero", style: `height:${(m / max) * 100}%` }, m ? h("span", {}, `${m}m`) : null),
-      new Intl.DateTimeFormat(getLang(), { weekday: "short" }).format(d)));
+      new Intl.DateTimeFormat(locale(), { weekday: "short" }).format(d)));
   }
   wrap.append(bars);
 
@@ -756,7 +762,7 @@ function settingsView() {
   wrap.append(h("div", { class: "grid2", style: "margin-top:16px" },
     text(t("s_name"), s.name, set("name")),
     text(t("s_mascot"), st.mascot.name, (v) => commit({ mascot: { ...st.mascot, name: v || "Pip" } })),
-    select(t("s_lang"), "lang", [["fr", "Français"], ["en", "English"]]),
+    select(t("s_lang"), "lang", [["en", "English"], ["fr", "Français"], ["ar", "العربية"]]),
     select(t("s_scene"), "scene", ["auto", "dawn", "day", "dusk", "night"].map((x) => [x, t("scene_" + x)])),
     num(t("s_focus"), "focusMin", 1, 180), num(t("s_short"), "shortMin", 1, 60),
     num(t("s_long"), "longMin", 1, 90), num(t("s_cycles"), "sessionsBeforeLong", 2, 8),

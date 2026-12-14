@@ -4,7 +4,7 @@ import json, pathlib, zipfile
 root = pathlib.Path(__file__).resolve().parent.parent
 version = json.loads((root / "manifest.json").read_text(encoding="utf-8"))["version"]
 include = ["manifest.json", "background.js", "newtab.html", "blocked.html", "_locales", "css", "icons", "js", "art"]
-skip = {"art/src", "art/README.md", "icons/icon.svg"}
+skip = {"art/src", "art/README.md", "icons/icon.svg", "scripts"}
 out = root / "dist" / f"veillee-{version}.zip"
 out.parent.mkdir(exist_ok=True)
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:

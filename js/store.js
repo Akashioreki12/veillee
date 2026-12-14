@@ -9,11 +9,12 @@ export const DEFAULT_BLOCKLIST = [
 ];
 
 export function defaults() {
-  const fr = (globalThis.navigator?.language || "en").toLowerCase().startsWith("fr");
+  const nav = (globalThis.navigator?.language || "en").toLowerCase();
+  const fr = nav.startsWith("fr");
   return {
     settings: {
       name: "",
-      lang: fr ? "fr" : "en",
+      lang: nav.startsWith("ar") ? "ar" : fr ? "fr" : "en",
       focusMin: 25,
       shortMin: 5,
       longMin: 15,

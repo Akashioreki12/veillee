@@ -7,7 +7,7 @@ A cozy pixel-art new tab for Chrome: a knight and his wolf keep watch by a campf
 - Site blocker during focus sessions
 - Daily time limits per site, with +5 / +15 / +30 minute extensions on the block page
 - The scene follows the real time of day: dawn, day, dusk, night
-- French and English, 100% local, no account, no tracking
+- English, French and Arabic (right-to-left), 100% local, no account, no tracking
 
 ## Install for development
 
