@@ -9,6 +9,65 @@ const KX = 224;                       // knight centre x
 const FX = 186, FY = 199;             // campfire base
 const WX = 146;                       // wolf body centre x
 
+// Optional hand-made art. Drop PNGs in /art with these names; anything missing falls
+// back to the drawings in code. A flat background colour is removed automatically.
+// Knight faces LEFT (toward the fire), wolf faces RIGHT.
+const ART = {
+  knight: "knight.png", knightRead: "knight-read.png", knightWarm: "knight-warm.png",
+  knightSleep: "knight-sleep.png", knightCheer: "knight-cheer.png",
+  wolf: "wolf.png", wolfAwake: "wolf-awake.png",
+};
+const KNIGHT_H = 58;   // knight sprite height in world units
+const WOLF_W = 70;     // wolf sprite width in world units
+
+function loadArt(file) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(cleanSprite(img));
+    img.onerror = () => resolve(null);
+    img.src = "art/" + file;
+  });
+}
+
+// Remove a flat background (flood fill from the corners) and trim to content.
+function cleanSprite(img) {
+  const c = document.createElement("canvas");
+  c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const g = c.getContext("2d", { willReadFrequently: true });
+  g.drawImage(img, 0, 0);
+  const { width: w, height: h } = c;
+  const id = g.getImageData(0, 0, w, h), d = id.data;
+  const at = (x, y) => (y * w + x) * 4;
+  const corner = d[at(0, 0) + 3] > 200 ? [d[0], d[1], d[2]] : null;
+  if (corner) {
+    const near = (o) => Math.abs(d[o] - corner[0]) + Math.abs(d[o + 1] - corner[1]) + Math.abs(d[o + 2] - corner[2]) < 60;
+    const seen = new Uint8Array(w * h);
+    const stack = [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]];
+    while (stack.length) {
+      const [x, y] = stack.pop();
+      if (x < 0 || y < 0 || x >= w || y >= h) continue;
+      const i = y * w + x;
+      if (seen[i]) continue;
+      seen[i] = 1;
+      const o = i * 4;
+      if (d[o + 3] === 0 || near(o)) { d[o + 3] = 0; stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]); }
+    }
+    // soften the fringe left by the key colour
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const o = at(x, y);
+      if (d[o + 3] && (!d[at(x + 1, y) + 3] || !d[at(x - 1, y) + 3] || !d[at(x, y + 1) + 3] || !d[at(x, y - 1) + 3]) && near(o)) d[o + 3] = 0;
+    }
+    g.putImageData(id, 0, 0);
+  }
+  let x0 = w, y0 = h, x1 = 0, y1 = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[at(x, y) + 3] > 10) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 <= x0 || y1 <= y0) return null;
+  const out = document.createElement("canvas");
+  out.width = x1 - x0 + 1; out.height = y1 - y0 + 1;
+  out.getContext("2d").drawImage(c, -x0, -y0);
+  return out;
+}
+
 export function partOfDay(hour) {
   if (hour >= 5 && hour < 12) return "morning";
   if (hour >= 12 && hour < 18) return "afternoon";
@@ -91,6 +150,8 @@ export class Room {
     this.flies = Array.from({ length: 16 }, () => ({ x: 20 + r() * 344, y: 150 + r() * 50, p: r() * 6, s: 0.4 + r() * 0.6 }));
     this.drops = Array.from({ length: 120 }, () => ({ x: r() * W, y: r() * H, v: 160 + r() * 80 }));
     this.R = 0;
+    this.art = {};
+    for (const [k, f] of Object.entries(ART)) loadArt(f).then((im) => { if (im) this.art[k] = im; });
     this.ox = 0; this.oy = 0;
     this.resize();
     addEventListener("resize", () => { clearTimeout(this._rz); this._rz = setTimeout(() => this.resize(), 120); });
@@ -152,7 +213,7 @@ export class Room {
     this.buildStatic();
   }
   toLocal(e) { return [(e.clientX - this.left) / this.s + OX, (e.clientY - this.top) / this.s + OY]; }
-  hitKnight(x, y) { return x > KX - 14 && x < KX + 20 && y > 146 && y < GY + 1; }
+  hitKnight(x, y) { return x > KX - 16 && x < KX + 22 && y > (this.art.knight ? GY - KNIGHT_H : 146) && y < GY + 1; }
   hitWolf(x, y) { return x > 118 && x < 180 && y > 158 && y < GY + 1; }
 
   onMove(e) {
@@ -455,8 +516,8 @@ export class Room {
     w.drawImage(this.staticLayer, 0, 0);
     this.drawSapling();
     this.drawHourglass();
-    this.drawWolf(now);
-    this.drawKnight(now);
+    if (!this.drawWolfArt(now)) this.drawWolf(now);
+    if (!this.drawKnightArt(now)) this.drawKnight(now);
     if (pal.dark > 0.01) {
       w.globalCompositeOperation = "source-atop";
       w.fillStyle = `rgba(6,9,34,${pal.dark})`;
@@ -622,6 +683,37 @@ export class Room {
   }
 
   // ------------------------------------------------------------ wolf
+  // ------------------------------------------------------------ hand-made art (if provided)
+  blit(img, cx, bottom, w, h, flip = false) {
+    const ctx = this.ctx, X = this.dx(cx - w / 2), Y = this.dy(bottom - h);
+    const DW = Math.round(w * this.R), DH = Math.round(h * this.R);
+    ctx.save();
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+    if (flip) { ctx.translate(X + DW, Y); ctx.scale(-1, 1); ctx.drawImage(img, 0, 0, DW, DH); }
+    else ctx.drawImage(img, X, Y, DW, DH);
+    ctx.restore();
+  }
+  drawKnightArt(now) {
+    const st = this.state();
+    const pick = { focus: "knightRead", rest: "knightWarm", sleep: "knightSleep", celebrate: "knightCheer" }[st];
+    const img = (pick && this.art[pick]) || this.art.knight;
+    if (!img) return false;
+    const breathe = this.reduced ? 0 : Math.sin(this.t * 1.5) * 0.35;
+    const h = KNIGHT_H + breathe, w = (img.width / img.height) * KNIGHT_H;
+    this.blit(img, KX + 2, GY + 1 - Math.round(this.hop), w, h);
+    if (st === "celebrate" && !this.reduced) for (let i = 0; i < 2; i++) if (Math.sin(this.t * 12 + i * 2) > 0.5) this.glyph("spark", KX - 10 + i * 22, GY - KNIGHT_H - 2 + i * 6, "#FFF6D8");
+    return true;
+  }
+  drawWolfArt(now) {
+    const awake = now < this.wolfAwakeUntil || this.state() === "celebrate";
+    const img = (awake && this.art.wolfAwake) || this.art.wolf;
+    if (!img) return false;
+    const breathe = this.reduced ? 0 : (Math.sin(this.t * 1.6) + 1) * 0.25;
+    const w = WOLF_W, h = (img.height / img.width) * WOLF_W + breathe;
+    this.blit(img, WX + 2, GY + 1, w, h);
+    return true;
+  }
+
   drawWolf(now) {
     const awake = now < this.wolfAwakeUntil || this.state() === "celebrate";
     const breathe = this.reduced ? 0 : Math.round((Math.sin(this.t * 1.6) + 1) / 2);
